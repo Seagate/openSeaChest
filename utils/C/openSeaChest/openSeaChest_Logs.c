@@ -445,10 +445,6 @@ int main(int argc, char* argv[])
                 {
                     PULL_LOG_MODE  = PULL_LOG_PIPE_MODE;
                     NO_BANNER_FLAG = true;
-                    if (!FARM_PULL_FLAG)
-                    {
-                        print_str("Unsupported pipe feature for this log! \n");
-                    }
                 }
                 else
                 {
@@ -535,6 +531,11 @@ int main(int argc, char* argv[])
         default:
             break;
         }
+    }
+
+    if (PULL_LOG_MODE == PULL_LOG_PIPE_MODE && !FARM_PULL_FLAG)
+    {
+        print_str("Unsupported pipe feature for this log! \n");
     }
 
     if (0 != atexit(atexit_Print_Final_newline))
@@ -1079,7 +1080,7 @@ int main(int argc, char* argv[])
             continue;
         }
 
-        if (VERBOSITY_QUIET < toolVerbosity)
+        if (VERBOSITY_QUIET < toolVerbosity && !(FARM_PULL_FLAG && PULL_LOG_MODE == PULL_LOG_PIPE_MODE))
         {
             const char* modelString  = M_NULLPTR;
             const char* serialString = M_NULLPTR;
@@ -1364,7 +1365,7 @@ int main(int argc, char* argv[])
         {
             // PULL_FARM_FACTORY_PAGE_FLAG
             switch (pull_FARM_Log(&deviceList[deviceIter], OUTPUTPATH_FLAG, LOG_TRANSFER_LENGTH_BYTES, 0,
-                                  SEAGATE_ATA_LOG_FIELD_ACCESSIBLE_RELIABILITY_METRICS, PULL_LOG_BIN_FILE_MODE,
+                                  SEAGATE_ATA_LOG_FIELD_ACCESSIBLE_RELIABILITY_METRICS, PULL_LOG_MODE,
                                   NAMING_SERIAL_NUMBER_DATE_TIME))
             {
             case SUCCESS:
