@@ -1843,6 +1843,16 @@ int main(int argc, char* argv[])
                             }
                             exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
                             break;
+                        case TRANSFER_SIZE_UNAVAILABLE:
+                            if (VERBOSITY_QUIET < toolVerbosity)
+                            {
+                                print_str("Unable to proceed with the firmware download: unable to find a suitable\n");
+                                print_str("transfer size for this device that meets the OS, interface, and hardware\n");
+                                print_str("requirements for firmware download.\n");
+                                print_str("Use openSeaChest_Firmware with a specified transfer size to force an attempt.\n");
+                            }
+                            exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
+                            break;
                         default:
                             if (VERBOSITY_QUIET < toolVerbosity)
                             {
@@ -1907,12 +1917,12 @@ int main(int argc, char* argv[])
 
         if (ACTIVATE_DEFERRED_FW_FLAG)
         {
-            supportedDLModes supportedFWDLModes;
-            M_INITIALIZE_STRUCTURE(&supportedFWDLModes, sizeof(supportedDLModes));
-            supportedFWDLModes.size    = sizeof(supportedDLModes);
-            supportedFWDLModes.version = SUPPORTED_FWDL_MODES_VERSION;
-            get_Supported_FWDL_Modes(&deviceList[deviceIter], &supportedFWDLModes);
-            if (supportedFWDLModes.deferred || supportedFWDLModes.scsiInfoPossiblyIncomplete)
+            fwdlSupportedModes supportedFWDLModes;
+            M_INITIALIZE_STRUCTURE(&supportedFWDLModes, sizeof(fwdlSupportedModes));
+            supportedFWDLModes.size    = sizeof(fwdlSupportedModes);
+            supportedFWDLModes.version = FWDL_MODES_SUPPORTED_VERSION;
+            get_Supported_FWDL_Modes_V2(&deviceList[deviceIter], &supportedFWDLModes);
+            if (supportedFWDLModes.activateDeferred || supportedFWDLModes.scsiInfoPossiblyIncomplete)
             {
                 firmwareUpdateData dlOptions;
                 M_INITIALIZE_STRUCTURE(&dlOptions, sizeof(firmwareUpdateData));

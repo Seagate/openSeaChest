@@ -1407,7 +1407,7 @@ static eReturnValues return_Response_Extend_Bit_Test(tDevice* device)
                     device->drive_info.lastCommandRTFRs.lbaMidExt != 0xFF &&
                     device->drive_info.lastCommandRTFRs.lbaHiExt != 0xFF)
                 {
-                    if (device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit)
+                    if (get_Hack_ATA_Return_Response_Ignore_Extend_Bit(device))
                     {
                         set_Console_Colors(true, HACK_COLOR);
                         print_str("HACK FOUND: RSIE\n");
@@ -1419,17 +1419,17 @@ static eReturnValues return_Response_Extend_Bit_Test(tDevice* device)
                     }
                     ret = SUCCESS;
                 }
-                else if (!device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit)
+                else if (!get_Hack_ATA_Return_Response_Ignore_Extend_Bit(device))
                 {
                     // Extend bit may not be reporting correctly!
                     // Try enabling this and retry this test.
-                    device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit = true;
-                    device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs =
-                        false; // Turn this off in case it was set earlier by another test.
+                    set_Hack_ATA_Return_Response_Ignore_Extend_Bit(device, true, PH_BY_PROBE);
+                    // Turn this off in case it was set earlier by another test.
+                    set_Hack_ATA_Partial_RTFRs(device, false, PH_BY_PROBE);
                     ret = return_Response_Extend_Bit_Test(device);
                     if (ret != SUCCESS)
                     {
-                        device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit = false;
+                        set_Hack_ATA_Return_Response_Ignore_Extend_Bit(device, false, PH_BY_PROBE);
                     }
                     return ret;
                 }
@@ -1441,26 +1441,26 @@ static eReturnValues return_Response_Extend_Bit_Test(tDevice* device)
                     set_Console_Colors(true, HACK_COLOR);
                     print_str("HACK FOUND: PARTRTFR\n");
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                    device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs = true;
+                    set_Hack_ATA_Partial_RTFRs(device, true, PH_BY_PROBE);
                 }
             }
             else if (nativeMaxRet == WARN_INCOMPLETE_RFTRS)
             {
                 // This COULD mean that the RTFRs didn't come back all the way, OR it could mean that the extend bit
                 // should be ignored for return response info
-                if (!device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit)
+                if (!get_Hack_ATA_Return_Response_Ignore_Extend_Bit(device))
                 {
                     // Extend bit may not be reporting correctly!
                     // Try enabling this and retry this test.
-                    device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit = true;
-                    device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs =
-                        false; // Turn this off in case it was set earlier by another test.
+                    set_Hack_ATA_Return_Response_Ignore_Extend_Bit(device, true, PH_BY_PROBE);
+                    // Turn this off in case it was set earlier by another test.
+                    set_Hack_ATA_Partial_RTFRs(device, false, PH_BY_PROBE);
                     print_str("Received warning the RTFRs are incomplete. Will retry ignoring the extend bit to see if "
                               "this helps.\n");
                     ret = return_Response_Extend_Bit_Test(device);
                     if (ret != SUCCESS)
                     {
-                        device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit = false;
+                        set_Hack_ATA_Return_Response_Ignore_Extend_Bit(device, false, PH_BY_PROBE);
                     }
                     return ret;
                 }
@@ -1472,7 +1472,7 @@ static eReturnValues return_Response_Extend_Bit_Test(tDevice* device)
                     set_Console_Colors(true, HACK_COLOR);
                     print_str("HACK FOUND: PARTRTFR\n");
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                    device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs = true;
+                    set_Hack_ATA_Partial_RTFRs(device, true, PH_BY_PROBE);
                 }
             }
             else
@@ -1533,7 +1533,7 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                     if (memcmp(log, logR, logSize) == 0)
                     {
                         // this worked!!!
-                        if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+                        if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
                         {
                             set_Console_Colors(true, HACK_COLOR);
                             print_str("HACK FOUND: MMPIO\n");
@@ -1546,17 +1546,17 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                     }
                     else
                     {
-                        if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+                        if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
                         {
-                            device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                            set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                             set_Console_Colors(true, HACK_COLOR);
                             print_str("HACK FOUND: SPIO\n");
                             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                            device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                            set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                         }
                         else
                         {
-                            if (!device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
+                            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device) &&
                                 M_Byte1(device->drive_info.IdentifyData.ata.Word047) == 0x80 &&
                                 M_Byte0(device->drive_info.IdentifyData.ata.Word047) > 0)
                             {
@@ -1564,21 +1564,19 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                                 if (SUCCESS ==
                                     ata_Set_Multiple_Mode(device, M_Byte0(device->drive_info.IdentifyData.ata.Word047)))
                                 {
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        true;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, true, PH_BY_PROBE);
                                     // recursively call this function and try again
                                     multi_Sector_PIO_Test_With_Logs(device, gpl, logAddress, logSize);
                                 }
                                 else
                                 {
                                     print_str("Unable to set the multiple mode. Aborting multi-sector PIO test\n");
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        false;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                 }
                             }
-                            else if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+                            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
                             {
-                                device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                                set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                 print_str("Unable to perform test of multi-sector PIO commands\n");
                             }
                             else
@@ -1586,7 +1584,7 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                                 set_Console_Colors(true, HACK_COLOR);
                                 print_str("HACK FOUND: SPIO\n");
                                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                             }
                         }
                     }
@@ -1625,14 +1623,14 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
         }
         else
         {
-            if (!device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
+            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device) &&
                 M_Byte1(device->drive_info.IdentifyData.ata.Word047) == 0x80 &&
                 M_Byte0(device->drive_info.IdentifyData.ata.Word047) > 0)
             {
                 print_str("Retrying after changing the multiple mode.\n");
                 if (SUCCESS == ata_Set_Multiple_Mode(device, M_Byte0(device->drive_info.IdentifyData.ata.Word047)))
                 {
-                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = true;
+                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, true, PH_BY_PROBE);
                     // recursively call this function and try again
                     safe_free_aligned_core(C_CAST(void**, &log));
                     multi_Sector_PIO_Test_With_Logs(device, gpl, logAddress, logSize);
@@ -1640,12 +1638,12 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                 else
                 {
                     print_str("Unable to set the multiple mode. Aborting multi-sector PIO test\n");
-                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                 }
             }
-            else if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
             {
-                device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                 print_str("Unable to perform test of multi-sector PIO commands\n");
             }
             else
@@ -1653,7 +1651,7 @@ static void multi_Sector_PIO_Test_With_Logs(tDevice* device, bool gpl, uint8_t l
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: SPIO\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
             }
         }
         safe_free_aligned_core(C_CAST(void**, &log));
@@ -1715,7 +1713,7 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                             safe_free_aligned_core(C_CAST(void**, &log));
                             print_str("WARNING: Failed to read multi-sector log with PIO commands. Likely a chip not "
                                       "compliant with multisector PIO commands\n");
-                            if (!device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
+                            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device) &&
                                 M_Byte0(device->drive_info.IdentifyData.ata.Word047) > 0)
                             {
                                 uint8_t drqBlocksToSet   = M_Byte0(device->drive_info.IdentifyData.ata.Word047);
@@ -1732,11 +1730,10 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                 print_str("Retrying after changing the multiple mode.\n");
                                 if (SUCCESS == ata_Set_Multiple_Mode(device, drqBlocksToSet))
                                 {
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        true;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, true, PH_BY_PROBE);
                                     // recursively call this function and try again
                                     multi_Sector_PIO_Test(device, smartSupported, smartLoggingSupported);
-                                    if (device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+                                    if (get_Hack_ATA_Single_Sector_PIO_Only(device))
                                     {
                                         break;
                                     }
@@ -1747,22 +1744,21 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                     // restore the multiple mode back to what the adapter originally configured to be
                                     // safe that it's in a good state.
                                     ata_Set_Multiple_Mode(device, currentDRQblocks);
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        false;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                     set_Console_Colors(true, LIKELY_HACK_COLOR);
                                     print_str("HACK FOUND: SPIO\n");
                                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                    device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                    set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                                 }
                             }
-                            else if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+                            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
                             {
-                                device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                                set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                 print_str("Unable to perform test of multi-sector PIO commands\n");
                                 set_Console_Colors(true, HACK_COLOR);
                                 print_str("HACK FOUND: SPIO\n");
                                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                                 break;
                             }
                             else
@@ -1770,7 +1766,7 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                 set_Console_Colors(true, HACK_COLOR);
                                 print_str("HACK FOUND: SPIO\n");
                                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                                 break;
                             }
                             break;
@@ -1824,7 +1820,7 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                             print_str("WARNING: Failed to read multi-sector log with PIO commands. Likely a chip not "
                                       "compliant with multisector PIO commands\n");
                             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                            if (!device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
+                            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device) &&
                                 M_Byte1(device->drive_info.IdentifyData.ata.Word047) == 0x80 &&
                                 M_Byte0(device->drive_info.IdentifyData.ata.Word047) > 0)
                             {
@@ -1832,11 +1828,10 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                 if (SUCCESS ==
                                     ata_Set_Multiple_Mode(device, M_Byte0(device->drive_info.IdentifyData.ata.Word047)))
                                 {
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        true;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, true, PH_BY_PROBE);
                                     // recursively call this function and try again
                                     multi_Sector_PIO_Test(device, smartSupported, smartLoggingSupported);
-                                    if (device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+                                    if (get_Hack_ATA_Single_Sector_PIO_Only(device))
                                     {
                                         break;
                                     }
@@ -1844,18 +1839,17 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                 else
                                 {
                                     print_str("Unable to set the multiple mode. Aborting multi-sector PIO test\n");
-                                    device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode =
-                                        false;
+                                    set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                 }
                             }
-                            else if (device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+                            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device))
                             {
-                                device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode = false;
+                                set_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(device, false, PH_BY_PROBE);
                                 print_str("Unable to perform test of multi-sector PIO commands\n");
                                 set_Console_Colors(true, HACK_COLOR);
                                 print_str("HACK FOUND: SPIO\n");
                                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                                 break;
                             }
                             else
@@ -1863,7 +1857,7 @@ static void multi_Sector_PIO_Test(tDevice* device, bool smartSupported, bool sma
                                 set_Console_Colors(true, HACK_COLOR);
                                 print_str("HACK FOUND: SPIO\n");
                                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                                device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+                                set_Hack_ATA_Single_Sector_PIO_Only(device, true, PH_BY_PROBE);
                                 break;
                             }
                         }
@@ -1893,7 +1887,7 @@ static void sat_DMA_UDMA_Protocol_Test(tDevice*           device,
     if (ptrData)
     {
         bool use48 = device->drive_info.ata_Options.fourtyEightBitAddressFeatureSetSupported;
-        if (device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly)
+        if (get_Hack_ATA_28_Bit_Only(device))
         {
             use48 = false;
         }
@@ -1954,7 +1948,7 @@ static void check_Condition_Bit_Test(tDevice* device, bool smartSupported, bool 
 {
     // Test check condition bit
     print_str("Testing for check condition bit support on any command\n");
-    device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable = true;
+    set_Hack_ATA_Always_Check_Condition_Available(device, true, PH_BY_PROBE);
     // try identify first...if this doesn't even work, then we know this doesn't work
     DECLARE_ZERO_INIT_ARRAY(uint8_t, identifyData, 512);
     eReturnValues satRet = ata_Identify(device, identifyData, 512);
@@ -2035,7 +2029,7 @@ static void check_Condition_Bit_Test(tDevice* device, bool smartSupported, bool 
                 "WARNING: Neither GPL or SMART were available to test. Please retest with a drive that supports at "
                 "least\n");
             print_str("         One of these features\n");
-            device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable = false;
+            set_Hack_ATA_Always_Check_Condition_Available(device, false, PH_BY_PROBE);
         }
         else if (gotValidRTFRsGPL || gotValidRTFRsSMART)
         {
@@ -2045,7 +2039,7 @@ static void check_Condition_Bit_Test(tDevice* device, bool smartSupported, bool 
         }
         else
         {
-            device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable = false;
+            set_Hack_ATA_Always_Check_Condition_Available(device, false, PH_BY_PROBE);
             // test if check condition bit works on non-data properly...which generally is true.
             uint8_t pm = UINT8_C(0);
             if (SUCCESS == ata_Check_Power_Mode(device, &pm))
@@ -2064,14 +2058,14 @@ static void check_Condition_Bit_Test(tDevice* device, bool smartSupported, bool 
                     set_Console_Colors(true, HACK_COLOR);
                     print_str("HACK FOUND: CHKE\n");
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                    device->drive_info.passThroughHacks.ataPTHacks.checkConditionEmpty = true;
+                    set_Hack_ATA_Check_Condition_Empty(device, true, PH_BY_PROBE);
                 }
             }
         }
     }
     else
     {
-        device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable = false;
+        set_Hack_ATA_Always_Check_Condition_Available(device, false, PH_BY_PROBE);
         // test a non-data command to make sure check condition bit DOES work
         uint8_t pm = UINT8_C(0);
         if (SUCCESS == ata_Check_Power_Mode(device, &pm))
@@ -2091,7 +2085,7 @@ static void check_Condition_Bit_Test(tDevice* device, bool smartSupported, bool 
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: NCHK\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            device->drive_info.passThroughHacks.ataPTHacks.disableCheckCondition = true;
+            set_Hack_ATA_Disable_Check_Condition(device, true, PH_BY_PROBE);
         }
     }
 }
@@ -2104,11 +2098,11 @@ static void return_Response_Info_Test(tDevice*           device,
 {
     print_str("Testing for support of Return Response Info protocol\n");
     // Test return response information - TODO: May need to try issuing some command before we do this test.
-    device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoNeedsTDIR =
-        true; // Testing with this on FIRST because it is likely more compatible.
+    // Testing with this on FIRST because it is likely more compatible.
+    set_Hack_ATA_Return_Response_Info_Needs_TDIR(device, true, PH_BY_PROBE);
     if (SUCCESS == request_Return_TFRs_From_Device(device, &device->drive_info.lastCommandRTFRs))
     {
-        device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoSupported = true;
+        set_Hack_ATA_Return_Response_Info_Supported(device, true, PH_BY_PROBE);
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: RS\n");   // returnResponseInfoSupported
         print_str("HACK FOUND: RSTD\n"); // returnResponseInfoNeedsTDIR
@@ -2116,25 +2110,25 @@ static void return_Response_Info_Test(tDevice*           device,
     }
     else if (testWithoutTDirAllowed)
     {
-        device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoNeedsTDIR = false;
+        set_Hack_ATA_Return_Response_Info_Needs_TDIR(device, false, PH_BY_PROBE);
         // TODO: send test unit ready to clear any errors..this may need to loop and retry up to 30 seconds for watchdog
         // timers to kick in and reset the device.
         if (SUCCESS == request_Return_TFRs_From_Device(device, &device->drive_info.lastCommandRTFRs))
         {
-            device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoSupported = true;
+            set_Hack_ATA_Return_Response_Info_Supported(device, true, PH_BY_PROBE);
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: RS\n"); // returnResponseInfoSupported
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
         }
     }
-    if (device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoSupported)
+    if (get_Hack_ATA_Return_Response_Info_Supported(device))
     {
         // call this function for the test since it can be called recursively to retry the test if it needs to be.
-        bool partRTFR = device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs;
+        bool partRTFR = get_Hack_ATA_Partial_RTFRs(device);
         return_Response_Extend_Bit_Test(device);
-        if (partRTFR && !device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit)
+        if (partRTFR && !get_Hack_ATA_Return_Response_Ignore_Extend_Bit(device))
         {
-            device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs = partRTFR;
+            set_Hack_ATA_Partial_RTFRs(device, partRTFR, PH_BY_PROBE);
         }
     }
 }
@@ -2591,7 +2585,7 @@ static void scsi_VPD_Pages(tDevice* device, ptrScsiDevInformation scsiDevInfo, e
                     set_Console_Colors(true, HACK_COLOR);
                     print_str("HACK FOUND: UNA\n");
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                    device->drive_info.passThroughHacks.scsiHacks.unitSNAvailable = true;
+                    set_Hack_SCSI_Unit_SN_Available(device, true, PH_BY_PROBE);
                 }
                 char* unitSerialNumber = M_REINTERPRET_CAST(
                     char*, safe_calloc(vpdPageLength + 1, sizeof(char))); // add 1 for M_NULLPTR terminator
@@ -4249,7 +4243,7 @@ static void scsi_VPD_Pages(tDevice* device, ptrScsiDevInformation scsiDevInfo, e
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: NVPD\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.noVPDPages = true;
+        set_Hack_SCSI_No_VPD_Pages(device, true, PH_BY_PROBE);
     }
 }
 
@@ -4476,7 +4470,7 @@ static eReturnValues scsi_Information(tDevice* device, ptrScsiDevInformation scs
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: PRESCSI2\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            device->drive_info.passThroughHacks.scsiHacks.preSCSI2InqData = true;
+            set_Hack_SCSI_Pre_SCSI2_Inq_Data(device, true, PH_BY_PROBE);
             print_Data_Buffer(inqPtr, totalInqLength, true);
         }
         else
@@ -4871,7 +4865,7 @@ static eReturnValues get_SCSI_Mode_Page_Data(
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: NMSP\n"); // mode page subpages are not supported by this device and it does not
                                                  // properly validate all fields of the CDB
-                device->drive_info.passThroughHacks.scsiHacks.noModeSubPages = true;
+                set_Hack_SCSI_No_Mode_Sub_Pages(device, true, PH_BY_PROBE);
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             }
             else
@@ -4943,7 +4937,7 @@ static eReturnValues get_SCSI_Mode_Page_Data(
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: NMSP\n"); // mode page subpages are not supported by this device and it does not
                                                  // properly validate all fields of the CDB
-                device->drive_info.passThroughHacks.scsiHacks.noModeSubPages = true;
+                set_Hack_SCSI_No_Mode_Sub_Pages(device, true, PH_BY_PROBE);
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             }
             else
@@ -5002,7 +4996,7 @@ static eReturnValues scsi_Mode_Information(tDevice* device, ptrScsiDevInformatio
         {
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: MP6\n");
-            device->drive_info.passThroughHacks.scsiHacks.mode6bytes = true;
+            set_Hack_SCSI_Mode6_Bytes(device, true, PH_BY_PROBE);
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             // TODO: add this to the passthrough hacks structure.
         }
@@ -5019,7 +5013,7 @@ static eReturnValues scsi_Mode_Information(tDevice* device, ptrScsiDevInformatio
         {
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: NMP\n");
-            device->drive_info.passThroughHacks.scsiHacks.noModePages = true;
+            set_Hack_SCSI_No_Mode_Pages(device, true, PH_BY_PROBE);
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             set_Console_Colors(true, ERROR_COLOR);
             print_str(
@@ -5039,7 +5033,7 @@ static eReturnValues scsi_Mode_Information(tDevice* device, ptrScsiDevInformatio
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: MP6\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.mode6bytes = true;
+        set_Hack_SCSI_Mode6_Bytes(device, true, PH_BY_PROBE);
     }
 
     uint32_t commonModeDataLength =
@@ -5636,7 +5630,7 @@ static eReturnValues scsi_Mode_Information(tDevice* device, ptrScsiDevInformatio
     {
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: NMP\n");
-        device->drive_info.passThroughHacks.scsiHacks.noModePages = true;
+        set_Hack_SCSI_No_Mode_Pages(device, true, PH_BY_PROBE);
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
         set_Console_Colors(true, WARNING_COLOR);
         print_str(
@@ -5678,7 +5672,7 @@ static eReturnValues scsi_Log_Information(tDevice* device, ptrScsiDevInformation
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: NLPS\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                device->drive_info.passThroughHacks.scsiHacks.noLogSubPages = true;
+                set_Hack_SCSI_No_Log_Sub_Pages(device, true, PH_BY_PROBE);
                 print_str(
                     "This device does NOT report log page subpages properly! Do not attempt to read ANY subpages as "
                     "it only checks the page code!\n");
@@ -5733,7 +5727,7 @@ static eReturnValues scsi_Log_Information(tDevice* device, ptrScsiDevInformation
                         printf(
                             "This device reports success from asking for subpage list, BUT doesn't report properly\n");
                         hasSubpages                                                 = false;
-                        device->drive_info.passThroughHacks.scsiHacks.noLogSubPages = true;
+                        set_Hack_SCSI_No_Log_Sub_Pages(device, true, PH_BY_PROBE);
                     }
                 }
                 else if (M_GETBITRANGE(supportPages[0], 5, 0) == LP_SUPPORTED_LOG_PAGES)
@@ -7140,7 +7134,7 @@ static eReturnValues scsi_Log_Information(tDevice* device, ptrScsiDevInformation
             print_Sense_Fields(&senseData);
             print_str("\n");
         }
-        device->drive_info.passThroughHacks.scsiHacks.noLogPages = true;
+        set_Hack_SCSI_No_Log_Pages(device, true, PH_BY_PROBE);
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: NLP\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
@@ -7202,8 +7196,8 @@ static eReturnValues scsi_Read_Check(tDevice*         device,
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: RW6\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            device->drive_info.passThroughHacks.scsiHacks.readWrite.available = true;
-            device->drive_info.passThroughHacks.scsiHacks.readWrite.rw6       = true;
+            set_Hack_SCSI_RW_Available(device, true, PH_BY_PROBE);
+            set_Hack_SCSI_RW6(device, true, PH_BY_PROBE);
         }
     }
     else
@@ -7221,8 +7215,8 @@ static eReturnValues scsi_Read_Check(tDevice*         device,
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: RW10\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.available = true;
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.rw10      = true;
+        set_Hack_SCSI_RW_Available(device, true, PH_BY_PROBE);
+        set_Hack_SCSI_RW10(device, true, PH_BY_PROBE);
     }
 
     // read 12
@@ -7232,8 +7226,8 @@ static eReturnValues scsi_Read_Check(tDevice*         device,
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: RW12\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.available = true;
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.rw12      = true;
+        set_Hack_SCSI_RW_Available(device, true, PH_BY_PROBE);
+        set_Hack_SCSI_RW12(device, true, PH_BY_PROBE);
     }
 
     // read 16
@@ -7243,8 +7237,8 @@ static eReturnValues scsi_Read_Check(tDevice*         device,
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: RW16\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.available = true;
-        device->drive_info.passThroughHacks.scsiHacks.readWrite.rw16      = true;
+        set_Hack_SCSI_RW_Available(device, true, PH_BY_PROBE);
+        set_Hack_SCSI_RW16(device, true, PH_BY_PROBE);
     }
 
     safe_free_aligned_core(C_CAST(void**, &ptrData));
@@ -7346,7 +7340,7 @@ static eReturnValues other_SCSI_Cmd_Support(
     if (SUCCESS == scsi_SecurityProtocol_In(device, 0, 0, false, 512, scsiDataBytes))
     {
         scsiCmds->securityProtocol                                              = true;
-        device->drive_info.passThroughHacks.scsiHacks.securityProtocolSupported = true;
+        set_Hack_SCSI_Security_Protocol_Supported(device, true, PH_BY_PROBE);
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: SECPROT\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
@@ -7362,8 +7356,8 @@ static eReturnValues other_SCSI_Cmd_Support(
             {
                 scsiCmds->securityProtocol                                               = true;
                 scsiCmds->secProtI512                                                    = true;
-                device->drive_info.passThroughHacks.scsiHacks.securityProtocolWithInc512 = true;
-                device->drive_info.passThroughHacks.scsiHacks.securityProtocolSupported  = true;
+                set_Hack_SCSI_Security_Protocol_Inc512(device, true, PH_BY_PROBE);
+                set_Hack_SCSI_Security_Protocol_Supported(device, true, PH_BY_PROBE);
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: SECPROTI512\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
@@ -7378,8 +7372,8 @@ static eReturnValues other_SCSI_Cmd_Support(
                 set_Console_Colors(true, LIKELY_HACK_COLOR);
                 print_str("Likely HACK FOUND: SECPROTI512\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                device->drive_info.passThroughHacks.scsiHacks.securityProtocolWithInc512 = true;
-                device->drive_info.passThroughHacks.scsiHacks.securityProtocolSupported  = true;
+                set_Hack_SCSI_Security_Protocol_Inc512(device, true, PH_BY_PROBE);
+                set_Hack_SCSI_Security_Protocol_Supported(device, true, PH_BY_PROBE);
             }
         }
         else if (does_Sense_Data_Show_Invalid_OP(device))
@@ -7407,7 +7401,7 @@ static eReturnValues other_SCSI_Cmd_Support(
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: REPALLOP\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.reportAllOpCodes = true;
+        set_Hack_SCSI_Report_All_Op_Codes(device, true, PH_BY_PROBE);
     }
     else
     {
@@ -7436,7 +7430,7 @@ static eReturnValues other_SCSI_Cmd_Support(
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: SUPSOP\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            device->drive_info.passThroughHacks.scsiHacks.reportSingleOpCodes = true;
+            set_Hack_SCSI_Report_Single_Op_Codes(device, true, PH_BY_PROBE);
         }
         else
         {
@@ -7453,7 +7447,7 @@ static eReturnValues other_SCSI_Cmd_Support(
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: NRSUPOP\n");
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.scsiHacks.noReportSupportedOperations = true;
+        set_Hack_SCSI_No_Report_Supported_Ops(device, true, PH_BY_PROBE);
     }
     }
 
@@ -7576,11 +7570,11 @@ static eReturnValues scsi_Error_Handling_Test(tDevice* device, double* badComman
         // check just how much higher it is...if more than 2x higher, then there is an issue
         // Checking the last one because it is the most important. For this test, it should get much MUCH longer quickly
         // and stay that way.
-        device->drive_info.passThroughHacks.turfValue = C_CAST(uint8_t, round(xTimesHigher));
+        set_Hack_Generic_TURF_Value(device, C_CAST(uint8_t, round(xTimesHigher)), PH_BY_PROBE);
         set_Console_Colors(true, HACK_COLOR);
-        printf("HACK FOUND: TURF%" PRIu8 "\n", device->drive_info.passThroughHacks.turfValue);
+        printf("HACK FOUND: TURF%" PRIu8 "\n", get_Hack_Generic_TURF_Value(device));
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.testUnitReadyAfterAnyCommandFailure = true;
+        set_Hack_Generic_Test_Unit_Ready_After_Failure(device, true, PH_BY_PROBE);
         scsi_Test_Unit_Ready(device, M_NULLPTR);
     }
     else if (ret == OS_PASSTHROUGH_FAILURE)
@@ -7589,8 +7583,8 @@ static eReturnValues scsi_Error_Handling_Test(tDevice* device, double* badComman
         printf("Likely HACK FOUND: TURF%" PRIu8 "\n", 33); // setting 33...this should be sooo much higher and worse
                                                            // that this should remain true for a long long time.
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.testUnitReadyAfterAnyCommandFailure = true;
-        device->drive_info.passThroughHacks.turfValue                           = 33;
+        set_Hack_Generic_Test_Unit_Ready_After_Failure(device, true, PH_BY_PROBE);
+        set_Hack_Generic_TURF_Value(device, 33, PH_BY_PROBE);
         scsi_Test_Unit_Ready(device, M_NULLPTR);
     }
     else if (averageFromBadCommands == 0)
@@ -7598,8 +7592,8 @@ static eReturnValues scsi_Error_Handling_Test(tDevice* device, double* badComman
         set_Console_Colors(true, LIKELY_HACK_COLOR);
         printf("Likely HACK FOUND: TURF%" PRIu8 "\n", 34); // setting 34...this helps differentiate from the issue above
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        device->drive_info.passThroughHacks.testUnitReadyAfterAnyCommandFailure = true;
-        device->drive_info.passThroughHacks.turfValue                           = 34;
+        set_Hack_Generic_Test_Unit_Ready_After_Failure(device, true, PH_BY_PROBE);
+        set_Hack_Generic_TURF_Value(device, 34, PH_BY_PROBE);
         scsi_Test_Unit_Ready(device, M_NULLPTR);
     }
 
@@ -7662,7 +7656,7 @@ static eReturnValues sct_GPL_Test(tDevice* device, bool smartSupported, bool gpl
                 print_str("\t\tA retest is recommended with this test turned off. Devices with this hack\n");
                 print_str("\t\toften do not recover properly and need a full power cycle once this issue is\n");
                 print_str("\t\ttested and identified.\n");
-                device->drive_info.passThroughHacks.ataPTHacks.smartCommandTransportWithSMARTLogCommandsOnly = true;
+                set_Hack_ATA_SCT_Smart_Logs_Only(device, true, PH_BY_PROBE);
             }
             set_Console_Colors(true, ERROR_COLOR);
             print_str("ERROR: Something went wrong trying to read the SCT status log!!!\n");
@@ -8047,7 +8041,7 @@ static eReturnValues sat_Ext_Cmd_With_A1_When_Possible_Test(tDevice* device)
     {
         DECLARE_ZERO_INIT_ARRAY(uint8_t, log, 512);
         print_str("Testing if it is possible to issue limited Ext (48bit) commands with A1 CDB\n");
-        device->drive_info.passThroughHacks.ataPTHacks.a1ExtCommandWhenPossible = true;
+        set_Hack_ATA_A1_Ext_Command_When_Possible(device, true, PH_BY_PROBE);
         if (SUCCESS == ata_Read_Log_Ext(device, ATA_LOG_DIRECTORY, 0, log, 512, false, 0))
         {
             // TODO: Validate the return data???
@@ -8059,7 +8053,7 @@ static eReturnValues sat_Ext_Cmd_With_A1_When_Possible_Test(tDevice* device)
         else
         {
             print_str("\tUnable to use limited 48bit commands with A1h\n");
-            device->drive_info.passThroughHacks.ataPTHacks.a1ExtCommandWhenPossible = false;
+            set_Hack_ATA_A1_Ext_Command_When_Possible(device, false, PH_BY_PROBE);
         }
     }
     return ret;
@@ -8077,7 +8071,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
     bool sixteenByteSupported = false;
     bool doNotRetry16BSAT     = false;
     // try A1h first to see if it works, then try 85h.
-    inputs->device->drive_info.passThroughHacks.passthroughType = ATA_PASSTHROUGH_SAT;
+    set_Hack_Generic_Passthrough_Type(inputs->device, ATA_PASSTHROUGH_SAT, PH_BY_PROBE);
     // inputs->device->drive_info.passThroughHacks.ataPTHacks.useA1SATPassthroughWheneverPossible = true; //forcing A1
     // first.
     DECLARE_ZERO_INIT_ARRAY(uint8_t, iddata, 512);
@@ -8090,7 +8084,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
         satSupported        = true;
         twelveByteSupported = true;
     }
-    inputs->device->drive_info.passThroughHacks.ataPTHacks.a1NeverSupported = true; // forcing 16B command
+    set_Hack_ATA_A1_Never_Supported(inputs->device, true, PH_BY_PROBE); // forcing 16B command
     satRet =
         sat_Test_Identify(inputs->device, identifyData, 512,
                           16); // NOTE: On some devices this will fail because for some stupid reason, these devices
@@ -8110,7 +8104,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
             doNotRetry16BSAT = true;
         }
     }
-    inputs->device->drive_info.passThroughHacks.ataPTHacks.a1NeverSupported = false; // turn back off now
+    set_Hack_ATA_A1_Never_Supported(inputs->device, false, PH_BY_PROBE); // turn back off now
     if (satSupported)
     {
         if (twelveByteSupported)
@@ -8125,7 +8119,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: NA1\n"); // a1NeverSupported
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.a1NeverSupported = true;
+            set_Hack_ATA_A1_Never_Supported(inputs->device, true, PH_BY_PROBE);
         }
 
         // Testing 32B passthrough here!
@@ -8143,16 +8137,16 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
 
         // Test TPSIU support
         bool tpsiuIdentifySuccess                                                              = false;
-        inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = true;
+        set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, true, PH_BY_PROBE);
         satRet = ata_Identify(inputs->device, identifyData, 512);
         if ((SUCCESS == satRet || WARN_INVALID_CHECKSUM == satRet) && !is_Empty(identifyData, 512))
         {
             tpsiuIdentifySuccess                                                                   = true;
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = false;
+            set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, false, PH_BY_PROBE);
         }
         else
         {
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = false;
+            set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, false, PH_BY_PROBE);
             // send identify again to get the identify data populated again in the buffer
             satRet = ata_Identify(inputs->device, identifyData, 512);
         }
@@ -8208,7 +8202,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: ATA28\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly = true;
+            set_Hack_ATA_28_Bit_Only(inputs->device, true, PH_BY_PROBE);
         }
 
         if (tpsiuIdentifySuccess)
@@ -8222,11 +8216,11 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
             if (data)
             {
                 bool use48 = inputs->device->drive_info.ata_Options.fourtyEightBitAddressFeatureSetSupported;
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly)
+                if (get_Hack_ATA_28_Bit_Only(inputs->device))
                 {
                     use48 = false;
                 }
-                inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = true;
+                set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, true, PH_BY_PROBE);
                 // Before declaring TPSIU support to be always used, additionally test a read passthrough command to see
                 // if that works. - TJE Using a PIO read command since the DMA test hasn't been performed yet. This is a
                 // single sector and should be OK to do at this point. - TJE
@@ -8243,8 +8237,8 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
                     set_Console_Colors(true, HACK_COLOR);
                     print_str("HACK FOUND: TPID\n");
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                    inputs->device->drive_info.passThroughHacks.ataPTHacks.limitedUseTPSIU                 = true;
-                    inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = false;
+                    set_Hack_ATA_Limited_Use_TPSIU(inputs->device, true, PH_BY_PROBE);
+                    set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, false, PH_BY_PROBE);
                 }
                 safe_free_aligned_core(C_CAST(void**, &data));
             }
@@ -8253,7 +8247,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
                 set_Console_Colors(true, WARNING_COLOR);
                 print_str("WARNING: Unable to allocate memory and fully test TPSIU capability.\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough = false;
+                set_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device, false, PH_BY_PROBE);
             }
         }
 
@@ -8270,19 +8264,19 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
         if (!inputs->noMultiSectorPIOTest)
         {
             multi_Sector_PIO_Test(inputs->device, smartSupported, smartLoggingSupported);
-            if (!inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
-                !inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device) &&
+                !get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 // print_str("Multi-sector PIO commands seem to work properly\n");
                 // don't print anything here because it could have had a problem within the test function
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device))
             {
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: MMPIO\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            else if (get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: SPIO\n");
@@ -8294,7 +8288,7 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
             set_Console_Colors(true, LIKELY_HACK_COLOR);
             print_str("HACK FOUND: SPIO\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly = true;
+            set_Hack_ATA_Single_Sector_PIO_Only(inputs->device, true, PH_BY_PROBE);
         }
 
         // In next tests, need to make sure we actually get response information that makes sense.
@@ -8531,10 +8525,9 @@ static bool test_Legacy_ATA_Passthrough(ptrPassthroughTestParams inputs, ptrScsi
 
     // Now that the users have been warned, it's time to try the different legacy methods until we get a successful
     // identify command through to the device.
-    inputs->device->drive_info.passThroughHacks.passthroughType =
-        ATA_PASSTHROUGH_SAT +
-        1; // go to the next passthrough type after SAT since SAT is the default since it is the standard.
-    while (inputs->device->drive_info.passThroughHacks.passthroughType != ATA_PASSTHROUGH_UNKNOWN)
+    set_Hack_Generic_Passthrough_Type(inputs->device, ATA_PASSTHROUGH_SAT +
+        1, PH_BY_PROBE); // go to the next passthrough type after SAT since SAT is the default since it is the standard.
+    while (get_Hack_Generic_Passthrough_Type(inputs->device) != ATA_PASSTHROUGH_UNKNOWN)
     {
         DECLARE_ZERO_INIT_ARRAY(uint8_t, identifyData, LEGACY_DRIVE_SEC_SIZE);
         if (scsiInformation->inquiryData.peripheralDeviceType == PERIPHERAL_DIRECT_ACCESS_BLOCK_DEVICE)
@@ -8561,20 +8554,21 @@ static bool test_Legacy_ATA_Passthrough(ptrPassthroughTestParams inputs, ptrScsi
         {
             // No other peripheral device type should be being used by these legacy devices.
             // They were most likely only HDDs in the first place, MAYBE a CD/DVD drive.
-            inputs->device->drive_info.passThroughHacks.passthroughType = ATA_PASSTHROUGH_UNKNOWN;
+            set_Hack_Generic_Passthrough_Type(inputs->device, ATA_PASSTHROUGH_UNKNOWN, PH_BY_PROBE);
             break;
         }
-        ++(inputs->device->drive_info.passThroughHacks.passthroughType);
+        set_Hack_Generic_Passthrough_Type(inputs->device,
+                                          get_Hack_Generic_Passthrough_Type(inputs->device) + 1, PH_BY_PROBE);
     }
-    if (inputs->device->drive_info.passThroughHacks.passthroughType != ATA_PASSTHROUGH_UNKNOWN)
+    if (get_Hack_Generic_Passthrough_Type(inputs->device) != ATA_PASSTHROUGH_UNKNOWN)
     {
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: passthrough type seems to be \n"); // no passthrough available at all
-        switch (inputs->device->drive_info.passThroughHacks.passthroughType)
+        switch (get_Hack_Generic_Passthrough_Type(inputs->device))
         {
         case ATA_PASSTHROUGH_CYPRESS:
             print_str("Cypress\n");
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly = true;
+            set_Hack_ATA_28_Bit_Only(inputs->device, true, PH_BY_PROBE);
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: ATA28\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
@@ -8584,8 +8578,8 @@ static bool test_Legacy_ATA_Passthrough(ptrPassthroughTestParams inputs, ptrScsi
             break;
         case ATA_PASSTHROUGH_TI:
             print_str("TI\n");
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly           = true;
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.noMultipleModeCommands = true;
+            set_Hack_ATA_28_Bit_Only(inputs->device, true, PH_BY_PROBE);
+            set_Hack_ATA_No_Multiple_Mode_Commands(inputs->device, true, PH_BY_PROBE);
             set_Console_Colors(true, HACK_COLOR);
             print_str("HACK FOUND: ATA28\n");
             set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
@@ -8620,18 +8614,18 @@ static bool test_Legacy_ATA_Passthrough(ptrPassthroughTestParams inputs, ptrScsi
         if (!inputs->noMultiSectorPIOTest)
         {
             multi_Sector_PIO_Test(inputs->device, smartSupported, smartLoggingSupported);
-            if (!inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode &&
-                !inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            if (!get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device) &&
+                !get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 print_str("Multi-sector PIO commands seem to work properly\n");
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+            else if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device))
             {
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: MMPIO\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            else if (get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 set_Console_Colors(true, HACK_COLOR);
                 print_str("HACK FOUND: SPIO\n");
@@ -8645,7 +8639,7 @@ static bool test_Legacy_ATA_Passthrough(ptrPassthroughTestParams inputs, ptrScsi
         set_Console_Colors(true, HACK_COLOR);
         print_str("HACK FOUND: NOPT\n"); // no passthrough available at all
         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-        inputs->device->drive_info.passThroughHacks.passthroughType = ATA_PASSTHROUGH_UNKNOWN;
+        set_Hack_Generic_Passthrough_Type(inputs->device, ATA_PASSTHROUGH_UNKNOWN, PH_BY_PROBE);
     }
     return legacyATAPassthroughSupported;
 }
@@ -8691,8 +8685,8 @@ static eReturnValues scsi_Max_Transfer_Length_Test(tDevice* device, uint32_t rep
         readResult = scsi_Read(device, 0, false, data, transferLengthSectors * device->drive_info.deviceBlockSize);
         if (readResult == SUCCESS)
         {
-            device->drive_info.passThroughHacks.scsiHacks.maxTransferLength =
-                transferLengthSectors * device->drive_info.deviceBlockSize;
+            set_Hack_SCSI_Max_Xfer_Length(device,
+                                          transferLengthSectors * device->drive_info.deviceBlockSize, PH_BY_PROBE);
         }
         if ((transferLengthSectors * device->drive_info.deviceBlockSize) < THIRTY_TWO_KB)
         {
@@ -8705,7 +8699,7 @@ static eReturnValues scsi_Max_Transfer_Length_Test(tDevice* device, uint32_t rep
     }
     safe_free_aligned_core(C_CAST(void**, &data));
     scsi_Test_Unit_Ready(device, M_NULLPTR);
-    printf("SCSI Max Transfer Size: %" PRIu32 "B\n", device->drive_info.passThroughHacks.scsiHacks.maxTransferLength);
+    printf("SCSI Max Transfer Size: %" PRIu32 "B\n", get_Hack_SCSI_Max_Xfer_Length(device));
     if (reportedMax > 0)
     {
         printf("SCSI reported max size: %" PRIu32 "B\n", reportedMax * device->drive_info.deviceBlockSize);
@@ -8747,7 +8741,7 @@ static eReturnValues ata_PT_Read(tDevice* device, uint64_t lba, bool async, uint
     else // synchronous reads
     {
         if (device->drive_info.ata_Options.fourtyEightBitAddressFeatureSetSupported &&
-            !device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly)
+            !get_Hack_ATA_28_Bit_Only(device))
         {
             // use 48bit commands by default
             // make sure the LBA is within range
@@ -8758,13 +8752,13 @@ static eReturnValues ata_PT_Read(tDevice* device, uint64_t lba, bool async, uint
             else
             {
                 if (device->drive_info.ata_Options.dmaMode == ATA_DMA_MODE_NO_DMA ||
-                    device->drive_info.passThroughHacks.ataPTHacks.dmaNotSupported)
+                    get_Hack_ATA_DMA_Not_Supported(device))
                 {
                     // use PIO commands
                     // check if read multiple is supported (current # logical sectors per DRQ data block)
                     // Also, only bother with read multiple if it's a PATA drive. There isn't really an advantage to
                     // this on SATA other than backwards compatibility.
-                    if (!device->drive_info.passThroughHacks.ataPTHacks.noMultipleModeCommands &&
+                    if (!get_Hack_ATA_No_Multiple_Mode_Commands(device) &&
                         device->drive_info.ata_Options.readWriteMultipleSupported &&
                         device->drive_info.ata_Options.logicalSectorsPerDRQDataBlock > 0 &&
                         device->drive_info.ata_Options.logicalSectorsPerDRQDataBlock <=
@@ -8887,7 +8881,7 @@ static eReturnValues ata_PT_Read(tDevice* device, uint64_t lba, bool async, uint
                         // check if read multiple is supported (current # logical sectors per DRQ data block)
                         // Also, only bother with read multiple if it's a PATA drive. There isn't really an advantage to
                         // this on SATA other than backwards compatibility.
-                        if (!device->drive_info.passThroughHacks.ataPTHacks.noMultipleModeCommands &&
+                        if (!get_Hack_ATA_No_Multiple_Mode_Commands(device) &&
                             device->drive_info.ata_Options.readWriteMultipleSupported &&
                             device->drive_info.ata_Options.logicalSectorsPerDRQDataBlock > 0 &&
                             device->drive_info.ata_Options.logicalSectorsPerDRQDataBlock <=
@@ -9035,8 +9029,9 @@ static eReturnValues ata_Passthrough_Max_Transfer_Length_Test(tDevice* device,
         scsi_Test_Unit_Ready(device, M_NULLPTR);
         if (readResult == SUCCESS)
         {
-            device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength =
-                transferLengthSectors * device->drive_info.bridge_info.childDeviceBlockSize;
+            set_Hack_ATA_Max_Xfer_Length(device,
+                                         transferLengthSectors * device->drive_info.bridge_info.childDeviceBlockSize,
+                                         PH_BY_PROBE);
         }
         if ((transferLengthSectors * device->drive_info.bridge_info.childDeviceBlockSize) < THIRTY_TWO_KB)
         {
@@ -9049,7 +9044,7 @@ static eReturnValues ata_Passthrough_Max_Transfer_Length_Test(tDevice* device,
     }
     safe_free_aligned_core(C_CAST(void**, &data));
     scsi_Test_Unit_Ready(device, M_NULLPTR);
-    printf("ATA Max Transfer Size: %" PRIu32 "B\n", device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength);
+    printf("ATA Max Transfer Size: %" PRIu32 "B\n", get_Hack_ATA_Max_Xfer_Length(device));
     if (scsiReportedMax > 0)
     {
         printf("SCSI reported max size: %" PRIu32 "B\n", scsiReportedMax * device->drive_info.deviceBlockSize);
@@ -9078,7 +9073,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
     if (inputs && inputs->device)
     {
         // step 1, check if already in the code database.
-        if (setup_Passthrough_Hacks_By_ID(inputs->device) && !inputs->forceRetest)
+        if (has_Reported_ID_Provenance(inputs->device) && !inputs->forceRetest)
         {
             print_str("This device is already in the database with known pass-through hacks.\n");
             print_str("No testing will be attempted on this device in this run.\n");
@@ -9212,13 +9207,13 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str("==================================================\n");
                 set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
                 // TODO: If given a specific NVMe passthrough type, only test that
-                inputs->device->drive_info.passThroughHacks.passthroughType = NVME_PASSTHROUGH_UNKNOWN;
+                set_Hack_Generic_Passthrough_Type(inputs->device, NVME_PASSTHROUGH_UNKNOWN, PH_BY_PROBE);
                 if (inputs->device->drive_info.interface_type != NVME_INTERFACE)
                 {
                     // Try sending NVMe passthrough commands to see if one works.
-                    inputs->device->drive_info.passThroughHacks.passthroughType =
-                        NVME_PASSTHROUGH_JMICRON; // first NVMe passthrough in the list
-                    while (inputs->device->drive_info.passThroughHacks.passthroughType < NVME_PASSTHROUGH_UNKNOWN)
+                    // First NVMe passthrough in the list.
+                    set_Hack_Generic_Passthrough_Type(inputs->device, NVME_PASSTHROUGH_JMICRON, PH_BY_PROBE);
+                    while (get_Hack_Generic_Passthrough_Type(inputs->device) < NVME_PASSTHROUGH_UNKNOWN)
                     {
                         // Try admin identify controller until we get success or run out of passthroughs to try
                         if (SUCCESS ==
@@ -9228,9 +9223,10 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                         {
                             break;
                         }
-                        ++inputs->device->drive_info.passThroughHacks.passthroughType;
+                        set_Hack_Generic_Passthrough_Type(
+                            inputs->device, get_Hack_Generic_Passthrough_Type(inputs->device) + 1, PH_BY_PROBE);
                     }
-                    switch (inputs->device->drive_info.passThroughHacks.passthroughType)
+                    switch (get_Hack_Generic_Passthrough_Type(inputs->device))
                     {
                     case NVME_PASSTHROUGH_JMICRON:
                         set_Console_Colors(true, HACK_COLOR);
@@ -9242,18 +9238,30 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                         print_str("HACK FOUND: ASMNVMEBASIC\n");
                         print_str("HACK FOUND: IDGLP\n");
                         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                        inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedPassthroughCapabilities = true;
-                        inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported
-                            .identifyController = true;
-                        inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported
-                            .identifyNamespace = true;
-                        inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported.getLogPage =
-                            true;
+                        set_Hack_NVMe_Limited_Passthrough_Capabilities(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_ID_Controller(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_ID_Namespace(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_Get_Log_Page(inputs->device, true, PH_BY_PROBE);
                         break;
                     case NVME_PASSTHROUGH_ASMEDIA:
                         set_Console_Colors(true, HACK_COLOR);
                         print_str("HACK FOUND: ASMNVME\n");
                         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
+                        break;
+                    case NVME_PASSTHROUGH_REALTEK:
+                        set_Console_Colors(true, HACK_COLOR);
+                        print_str("HACK FOUND: RTLKNVME\n");
+                        set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
+                        break;
+                    case NVME_PASSTHROUGH_REALTEK_BASIC:
+                        set_Console_Colors(true, HACK_COLOR);
+                        print_str("HACK FOUND: RTLKNVMEBASIC\n");
+                        print_str("HACK FOUND: IDGLP\n");
+                        set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
+                        set_Hack_NVMe_Limited_Passthrough_Capabilities(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_ID_Controller(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_ID_Namespace(inputs->device, true, PH_BY_PROBE);
+                        set_Hack_NVMe_Limited_Get_Log_Page(inputs->device, true, PH_BY_PROBE);
                         break;
                     default:
                         print_str("No NVMe pass-through detected for this device!\n");
@@ -9280,10 +9288,10 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                         set_Console_Colors(true, HACK_COLOR);
                         print_str("HACK FOUND: NOPT\n"); // no passthrough available at all
                         set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
-                        inputs->device->drive_info.passThroughHacks.passthroughType = ATA_PASSTHROUGH_UNKNOWN;
+                        set_Hack_Generic_Passthrough_Type(inputs->device, ATA_PASSTHROUGH_UNKNOWN, PH_BY_PROBE);
                     }
                 }
-                if (inputs->device->drive_info.passThroughHacks.passthroughType != ATA_PASSTHROUGH_UNKNOWN)
+                if (get_Hack_Generic_Passthrough_Type(inputs->device) != ATA_PASSTHROUGH_UNKNOWN)
                 {
                     ata_Passthrough_Max_Transfer_Length_Test(inputs->device,
                                                              scsiInformation.vpdData.blockLimitsData.maximumXferLen,
@@ -9353,7 +9361,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             }
         }
         // MN, designators, firmware, SAT vendor etc
-        if (!inputs->device->drive_info.passThroughHacks.scsiHacks.preSCSI2InqData)
+        if (!get_Hack_SCSI_Pre_SCSI2_Inq_Data(inputs->device))
         {
             printf("\tVendor ID: %s\n", scsiInformation.inquiryData.vendorId);
             printf("\tProduct ID: %s\n", scsiInformation.inquiryData.productId);
@@ -9404,21 +9412,21 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
         else
         {
             printf("\tCommand Processing (bad relative to good): %0.02f\n", relativeCommandProcessingPerformance);
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.maxTransferLength <
+            if (get_Hack_SCSI_Max_Xfer_Length(inputs->device) <
                 (MAX_SCSI_SECTORS_TO_TEST * inputs->device->drive_info.deviceBlockSize))
             {
                 printf("\tSCSI Max Transfer Size: %" PRIu32 "\n",
-                       inputs->device->drive_info.passThroughHacks.scsiHacks.maxTransferLength);
+                       get_Hack_SCSI_Max_Xfer_Length(inputs->device));
             }
         }
-        if (inputs->device->drive_info.passThroughHacks.passthroughType < ATA_PASSTHROUGH_UNKNOWN &&
+        if (get_Hack_Generic_Passthrough_Type(inputs->device) < ATA_PASSTHROUGH_UNKNOWN &&
             (inputs->device->drive_info.drive_type != NVME_DRIVE ||
              (inputs->suspectedDriveTypeProvidedByUser && inputs->suspectedDriveType != NVME_DRIVE)) &&
-            inputs->device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength <
+            get_Hack_ATA_Max_Xfer_Length(inputs->device) <
                 (MAX_ATA_SECTORS_TO_TEST * inputs->device->drive_info.bridge_info.childDeviceBlockSize))
         {
             printf("\tPassthrough Max Transfer Size: %" PRIu32 "\n",
-                   inputs->device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength);
+                   get_Hack_ATA_Max_Xfer_Length(inputs->device));
         }
 
         // TODO: NVMe passthrough max transfer size
@@ -9434,9 +9442,9 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
         }
         else
         {
-            if (inputs->device->drive_info.passThroughHacks.testUnitReadyAfterAnyCommandFailure)
+            if (get_Hack_Generic_Test_Unit_Ready_After_Failure(inputs->device))
             {
-                printf("\t\tTURF:%" PRIu8 "\n", inputs->device->drive_info.passThroughHacks.turfValue);
+                printf("\t\tTURF:%" PRIu8 "\n", get_Hack_Generic_TURF_Value(inputs->device));
             }
         }
         // Skipped tests are reported with the not-supported hack name plus (skipped) so the output carries the
@@ -9475,7 +9483,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             print_str(printedSCSIToken ? ", MXFER (skipped)" : " MXFER (skipped)");
             printedSCSIToken = true;
         }
-        if (inputs->device->drive_info.passThroughHacks.scsiHacks.preSCSI2InqData)
+        if (get_Hack_SCSI_Pre_SCSI2_Inq_Data(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9484,7 +9492,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             print_str(" PRESCSI2");
             printedSCSIToken = true;
         }
-        if (inputs->device->drive_info.passThroughHacks.scsiHacks.unitSNAvailable)
+        if (get_Hack_SCSI_Unit_SN_Available(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9494,9 +9502,9 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_READWRITE &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.readWrite.available)
+            get_Hack_SCSI_RW_Available(inputs->device))
         {
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.readWrite.rw6)
+            if (get_Hack_SCSI_RW6(inputs->device))
             {
                 if (printedSCSIToken)
                 {
@@ -9505,7 +9513,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str(" RW6");
                 printedSCSIToken = true;
             }
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.readWrite.rw10)
+            if (get_Hack_SCSI_RW10(inputs->device))
             {
                 if (printedSCSIToken)
                 {
@@ -9514,7 +9522,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str(" RW10");
                 printedSCSIToken = true;
             }
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.readWrite.rw12)
+            if (get_Hack_SCSI_RW12(inputs->device))
             {
                 if (printedSCSIToken)
                 {
@@ -9523,7 +9531,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str(" RW12");
                 printedSCSIToken = true;
             }
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.readWrite.rw16)
+            if (get_Hack_SCSI_RW16(inputs->device))
             {
                 if (printedSCSIToken)
                 {
@@ -9534,7 +9542,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             }
         }
         if (inputs->scsiTestLevel >= SCSTEST_PARTIAL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noVPDPages)
+            get_Hack_SCSI_No_VPD_Pages(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9544,7 +9552,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_PARTIAL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noModePages)
+            get_Hack_SCSI_No_Mode_Pages(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9554,7 +9562,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noLogPages)
+            get_Hack_SCSI_No_Log_Pages(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9564,7 +9572,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noLogSubPages)
+            get_Hack_SCSI_No_Log_Sub_Pages(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9574,7 +9582,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_PARTIAL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.mode6bytes)
+            get_Hack_SCSI_Mode6_Bytes(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9584,7 +9592,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noModeSubPages)
+            get_Hack_SCSI_No_Mode_Sub_Pages(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9594,7 +9602,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.noReportSupportedOperations)
+            get_Hack_SCSI_No_Report_Supported_Ops(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9604,7 +9612,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.reportSingleOpCodes)
+            get_Hack_SCSI_Report_Single_Op_Codes(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9614,7 +9622,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_ALL_PAGES &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.reportAllOpCodes)
+            get_Hack_SCSI_Report_All_Op_Codes(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9624,7 +9632,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_OTHER_CMDS &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.securityProtocolSupported)
+            get_Hack_SCSI_Security_Protocol_Supported(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9634,7 +9642,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             printedSCSIToken = true;
         }
         if (inputs->scsiTestLevel >= SCSTEST_OTHER_CMDS &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.securityProtocolWithInc512)
+            get_Hack_SCSI_Security_Protocol_Inc512(inputs->device))
         {
             if (printedSCSIToken)
             {
@@ -9659,25 +9667,25 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
         }
         // The max transfer length is only measured at level 6.
         if (inputs->scsiTestLevel >= SCSTEST_ERROR_HANDLING &&
-            inputs->device->drive_info.passThroughHacks.scsiHacks.maxTransferLength <
+            get_Hack_SCSI_Max_Xfer_Length(inputs->device) <
                 (MAX_SCSI_SECTORS_TO_TEST * inputs->device->drive_info.deviceBlockSize))
         {
             if (printedSCSIToken)
             {
                 print_str(",");
             }
-            printf(" MXFER:%" PRIu32, inputs->device->drive_info.passThroughHacks.scsiHacks.maxTransferLength);
+            printf(" MXFER:%" PRIu32, get_Hack_SCSI_Max_Xfer_Length(inputs->device));
             printedSCSIToken = true;
         }
         print_str("\n");
         ////////////////////////////////////////////////////////////////////////////////
         // TODO: if NVMe don't show this, but rather NVMe specific things.
-        if (inputs->device->drive_info.passThroughHacks.passthroughType < ATA_PASSTHROUGH_UNKNOWN &&
+        if (get_Hack_Generic_Passthrough_Type(inputs->device) < ATA_PASSTHROUGH_UNKNOWN &&
             (inputs->device->drive_info.drive_type != NVME_DRIVE ||
              (inputs->suspectedDriveTypeProvidedByUser && inputs->suspectedDriveType != NVME_DRIVE)))
         {
             print_str("\tATA Hacks: ");
-            switch (inputs->device->drive_info.passThroughHacks.passthroughType)
+            switch (get_Hack_Generic_Passthrough_Type(inputs->device))
             {
             case ATA_PASSTHROUGH_SAT:
                 print_str(" SAT,");
@@ -9701,17 +9709,17 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str(" NOPT,");
                 break;
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly)
+            if (get_Hack_ATA_28_Bit_Only(inputs->device))
             {
                 print_str(" ATA28,");
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.smartCommandTransportWithSMARTLogCommandsOnly)
+            if (get_Hack_ATA_SCT_Smart_Logs_Only(inputs->device))
             {
                 print_str(" SCTSM,");
             }
-            if (inputs->device->drive_info.passThroughHacks.passthroughType == ATA_PASSTHROUGH_SAT)
+            if (get_Hack_Generic_Passthrough_Type(inputs->device) == ATA_PASSTHROUGH_SAT)
             {
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.a1NeverSupported)
+                if (get_Hack_ATA_A1_Never_Supported(inputs->device))
                 {
                     print_str(" NA1,");
                 }
@@ -9719,70 +9727,70 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 {
                     print_str(" A1,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.a1ExtCommandWhenPossible)
+                if (get_Hack_ATA_A1_Ext_Command_When_Possible(inputs->device))
                 {
                     print_str(" A1EXT,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoSupported)
+                if (get_Hack_ATA_Return_Response_Info_Supported(inputs->device))
                 {
                     print_str(" RS,");
-                    if (inputs->device->drive_info.passThroughHacks.ataPTHacks.returnResponseInfoNeedsTDIR)
+                    if (get_Hack_ATA_Return_Response_Info_Needs_TDIR(inputs->device))
                     {
                         print_str(" RSTD,");
                     }
-                    if (inputs->device->drive_info.passThroughHacks.ataPTHacks.returnResponseIgnoreExtendBit)
+                    if (get_Hack_ATA_Return_Response_Ignore_Extend_Bit(inputs->device))
                     {
                         print_str(" RSIE,");
                     }
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseTPSIUForSATPassthrough)
+                if (get_Hack_ATA_Always_Use_TPSIU_For_SAT_Passthrough(inputs->device))
                 {
                     print_str(" TPSIU,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.limitedUseTPSIU)
+                if (get_Hack_ATA_Limited_Use_TPSIU(inputs->device))
                 {
                     print_str(" TPID,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable)
+                if (get_Hack_ATA_Always_Check_Condition_Available(inputs->device))
                 {
                     print_str(" CHK,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.checkConditionEmpty)
+                if (get_Hack_ATA_Check_Condition_Empty(inputs->device))
                 {
                     print_str(" CHKE,");
                 }
-                if (inputs->device->drive_info.passThroughHacks.ataPTHacks.disableCheckCondition)
+                if (get_Hack_ATA_Disable_Check_Condition(inputs->device))
                 {
                     print_str(" NCHK,");
                 }
-                if (!inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysCheckConditionAvailable &&
-                    !inputs->device->drive_info.passThroughHacks.ataPTHacks.checkConditionEmpty &&
-                    !inputs->device->drive_info.passThroughHacks.ataPTHacks.disableCheckCondition)
+                if (!get_Hack_ATA_Always_Check_Condition_Available(inputs->device) &&
+                    !get_Hack_ATA_Check_Condition_Empty(inputs->device) &&
+                    !get_Hack_ATA_Disable_Check_Condition(inputs->device))
                 {
                     print_str(" CHKND,");
                 }
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.alwaysUseDMAInsteadOfUDMA)
+            if (get_Hack_ATA_DMA_Mode_Selection(inputs->device) == ATA_DMA_SEL_USE_DMA)
             {
                 print_str(" FDMA,");
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.partialRTFRs)
+            if (get_Hack_ATA_Partial_RTFRs(inputs->device))
             {
                 print_str(" PARTRTFR,");
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.noRTFRsPossible)
+            if (get_Hack_ATA_No_RTFRs_Possible(inputs->device))
             {
                 print_str(" NORTFR,");
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+            if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device))
             {
                 print_str(" MMPIO,");
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.noMultipleModeCommands)
+            else if (get_Hack_ATA_No_Multiple_Mode_Commands(inputs->device))
             {
                 print_str(" NOMMPIO,");
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            if (get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 print_str(" SPIO,");
             }
@@ -9804,19 +9812,19 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                     set_Console_Colors(true, CONSOLE_COLOR_DEFAULT);
                 }
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength <
+            if (get_Hack_ATA_Max_Xfer_Length(inputs->device) <
                 (MAX_ATA_SECTORS_TO_TEST * inputs->device->drive_info.bridge_info.childDeviceBlockSize))
             {
                 printf(" MPTXFER:%" PRIu32 "\n",
-                       inputs->device->drive_info.passThroughHacks.ataPTHacks.maxTransferLength);
+                       get_Hack_ATA_Max_Xfer_Length(inputs->device));
             }
         }
         else if ((inputs->suspectedDriveTypeProvidedByUser && inputs->suspectedDriveType == NVME_DRIVE) ||
-                 (inputs->device->drive_info.passThroughHacks.passthroughType >= NVME_PASSTHROUGH_JMICRON &&
-                  inputs->device->drive_info.passThroughHacks.passthroughType < NVME_PASSTHROUGH_UNKNOWN))
+                 (get_Hack_Generic_Passthrough_Type(inputs->device) >= NVME_PASSTHROUGH_JMICRON &&
+                  get_Hack_Generic_Passthrough_Type(inputs->device) < NVME_PASSTHROUGH_UNKNOWN))
         {
             print_str("\tNVMe Hacks: ");
-            switch (inputs->device->drive_info.passThroughHacks.passthroughType)
+            switch (get_Hack_Generic_Passthrough_Type(inputs->device))
             {
             case NVME_PASSTHROUGH_JMICRON:
                 print_str(" JMNVME,");
@@ -9827,19 +9835,23 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             case NVME_PASSTHROUGH_ASMEDIA:
                 print_str(" ASMNVME,");
                 break;
+            case NVME_PASSTHROUGH_REALTEK:
+                print_str(" RTLKNVME,");
+                break;
+            case NVME_PASSTHROUGH_REALTEK_BASIC:
+                print_str(" RTLKNVMEBASIC,");
+                break;
             default:
                 print_str(" NOPT\n");
                 break;
             }
-            if (inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedPassthroughCapabilities)
+            if (get_Hack_NVMe_Limited_Passthrough_Capabilities(inputs->device))
             {
                 print_str(" LIMPT,");
-                if (inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported.getLogPage &&
-                    (inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported.identifyGeneric ||
-                     (inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported
-                          .identifyController &&
-                      inputs->device->drive_info.passThroughHacks.nvmePTHacks.limitedCommandsSupported
-                          .identifyNamespace)))
+                if (get_Hack_NVMe_Limited_Get_Log_Page(inputs->device) &&
+                    (get_Hack_NVMe_Limited_ID_Gen(inputs->device) ||
+                     (get_Hack_NVMe_Limited_ID_Controller(inputs->device) &&
+                      get_Hack_NVMe_Limited_ID_Namespace(inputs->device))))
                 {
                     print_str(" IDGLP,");
                 }
@@ -9859,15 +9871,15 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                "to find highest compatibility.\n",
                recommendationCounter);
         ++recommendationCounter;
-        if (inputs->device->drive_info.passThroughHacks.testUnitReadyAfterAnyCommandFailure)
+        if (get_Hack_Generic_Test_Unit_Ready_After_Failure(inputs->device))
         {
             printf("%" PRIu8 "\tImprove error handling for unknown commands. This device takes longer\n",
                    recommendationCounter);
             print_str("\t    and longer to respond with each unknown command.\n");
             ++recommendationCounter;
         }
-        if (inputs->device->drive_info.passThroughHacks.passthroughType != ATA_PASSTHROUGH_SAT &&
-            inputs->device->drive_info.passThroughHacks.passthroughType != ATA_PASSTHROUGH_UNKNOWN)
+        if (get_Hack_Generic_Passthrough_Type(inputs->device) != ATA_PASSTHROUGH_SAT &&
+            get_Hack_Generic_Passthrough_Type(inputs->device) != ATA_PASSTHROUGH_UNKNOWN)
         {
             printf("%" PRIu8 "\tUse a standardized passthrough CDB. If a standard does not exist, take it to\n",
                    recommendationCounter);
@@ -9884,7 +9896,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
             ++recommendationCounter;
         }
 #if defined(__linux__)
-        if (inputs->device->drive_info.passThroughHacks.passthroughType == ATA_PASSTHROUGH_UNKNOWN)
+        if (get_Hack_Generic_Passthrough_Type(inputs->device) == ATA_PASSTHROUGH_UNKNOWN)
         {
             printf("%" PRIu8 "\tThis device doesn't support passthrough OR this device is being blacklisted\n",
                    recommendationCounter);
@@ -9898,7 +9910,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
         if (scsiInformation.vpdData.gotBlockLimitsVPDPage)
         {
             // TODO:Check if we hit the maximum in our test: MAX_SCSI_SECTORS_TO_TEST
-            if (inputs->device->drive_info.passThroughHacks.scsiHacks.maxTransferLength <
+            if (get_Hack_SCSI_Max_Xfer_Length(inputs->device) <
                 (scsiInformation.vpdData.blockLimitsData.maximumXferLen * inputs->device->drive_info.deviceBlockSize))
             {
                 printf("%" PRIu8
@@ -9913,7 +9925,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 ++recommendationCounter;
             }
         }
-        if (inputs->device->drive_info.passThroughHacks.passthroughType < ATA_PASSTHROUGH_UNKNOWN &&
+        if (get_Hack_Generic_Passthrough_Type(inputs->device) < ATA_PASSTHROUGH_UNKNOWN &&
             (inputs->device->drive_info.drive_type != NVME_DRIVE ||
              (inputs->suspectedDriveTypeProvidedByUser && inputs->suspectedDriveType != NVME_DRIVE)))
         {
@@ -9936,7 +9948,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                     ++recommendationCounter;
                 }
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.multiSectorPIOWithMultipleMode)
+            if (get_Hack_ATA_Multi_Sector_PIO_With_Multiple_Mode(inputs->device))
             {
                 printf(
                     "%" PRIu8
@@ -9961,7 +9973,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                 print_str("\tthis workaround.\n");
                 ++recommendationCounter;
             }
-            else if (inputs->device->drive_info.passThroughHacks.ataPTHacks.singleSectorPIOOnly)
+            else if (get_Hack_ATA_Single_Sector_PIO_Only(inputs->device))
             {
                 printf(
                     "%" PRIu8
@@ -9978,7 +9990,7 @@ eReturnValues perform_Passthrough_Test(ptrPassthroughTestParams inputs)
                     "logs or update firmware.\n");
                 ++recommendationCounter;
             }
-            if (inputs->device->drive_info.passThroughHacks.ataPTHacks.ata28BitOnly &&
+            if (get_Hack_ATA_28_Bit_Only(inputs->device) &&
                 inputs->device->drive_info.ata_Options.fourtyEightBitAddressFeatureSetSupported)
             {
                 printf("%" PRIu8 "\tThis device can only issue 28bit commands, but supports 48bit addressing.\n",

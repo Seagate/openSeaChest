@@ -416,8 +416,9 @@ elif c.get_id().contains('msvc')
         warning_flags += '/QIntel-jcc-erratum'
     endif
 
-    if c.has_argument('/std:clatest')
-        warning_flags += '/std:clatest'
+    # Avoid /std:clatest because its draft feature set is unstable across MSVC releases.
+    if c.has_argument('/std:c23')
+        warning_flags += '/std:c23'
     elif c.has_argument('/std:c17')
         warning_flags += '/std:c17'
     elif c.has_argument('/std:c11')

@@ -1,7 +1,2 @@
-[wrap-git]
-url = https://github.com/json-c/json-c.git
-revision = HEAD
-depth = 1
-
-[provide]
-json-c = jsonc_dep
+[wrap-redirect]
+filename = opensea-jsonformat/subprojects/json-c.wrap

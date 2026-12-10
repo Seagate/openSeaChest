@@ -31,7 +31,7 @@ env:
 jobs:
   build:
     name: MSBuild ${{ matrix.platform }}
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 60
     permissions:
       contents: read
@@ -42,27 +42,28 @@ jobs:
 
     steps:
     - name: Harden Runner
-      uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
       with:
         egress-policy: audit
 
     - name: Checkout openSeaChest and subprojects
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      continue-on-error: true  # rsync code 24: harmless cleanup-phase race during VM setup
       with:
         persist-credentials: false
         submodules: recursive
       
     - name: Checkout json-c
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      continue-on-error: true  # rsync code 24: harmless cleanup-phase race during VM setup
       with:
         repository: json-c/json-c
+        persist-credentials: false
         fetch-depth: 1
         path: subprojects/json-c
 
     - name: Add MSBuild to PATH
       uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
+      with:
+        vs-version: '[17.0,18.0)'
 
     - name: Restore NuGet packages
       shell: pwsh

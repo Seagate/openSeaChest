@@ -86,6 +86,7 @@ jobs:
             name: "MSYS2 MINGW64 GCC",
             os: windows-latest,
             msys2_msystem: "MINGW64",
+            msys2_msystem_deprecation: "msystem-mingw64",
             cc: "gcc",
             cxx: "g++",
             publish_release: false,
@@ -97,6 +98,7 @@ jobs:
             name: "MSYS2 UCRT64 GCC",
             os: windows-latest,
             msys2_msystem: "UCRT64",
+            msys2_msystem_deprecation: "",
             cc: "gcc",
             cxx: "g++",
             publish_release: false,
@@ -108,6 +110,7 @@ jobs:
             name: "MSYS2 CLANG64",
             os: windows-latest,
             msys2_msystem: "CLANG64",
+            msys2_msystem_deprecation: "",
             cc: "clang",
             cxx: "clang++",
             publish_release: false,
@@ -346,130 +349,91 @@ jobs:
             cxx: "g++",
             publish_release: true,
             meson_opts: "-Dopensea-common:allow-32bit-time-t=enabled",
-            release_name: "tribblix_0m41-x86_64",
+            release_name: "tribblix_0m41_1-x86_64",
             release_extension: ".tar.xz",
             archive_command: "tar cvfJ",
             vm_actions: true,
-            vm_release: "0m41",
+            vm_release: "0m41.1",
             vm_arch: "x86_64",
           }
         - {
-            name: "VMActions FreeBSD 15.0 Build (x86_64)",
+            name: "VMActions FreeBSD 15.1 Build (x86_64)",
             os: ubuntu-latest,
             cc: "",
             cxx: "",
             publish_release: true,
-            release_name: "freebsd_15_0-x86_64",
+            release_name: "freebsd_15_1-x86_64",
             release_extension: ".tar.xz",
             archive_command: "tar cvfJ",
             vm_actions: true,
-            vm_release: "15.0",
+            vm_release: "15.1",
             vm_arch: "x86_64",
           }
         - {
-            name: "VMActions FreeBSD 14.4 Build (x86_64)",
+            name: "VMActions FreeBSD 14.5 Build (x86_64)",
             os: ubuntu-latest,
             cc: "",
             cxx: "",
             publish_release: true,
-            release_name: "freebsd_14_4-x86_64",
+            release_name: "freebsd_14_5-x86_64",
             release_extension: ".tar.xz",
             archive_command: "tar cvfJ",
             vm_actions: true,
-            vm_release: "14.4",
+            vm_release: "14.5",
             vm_arch: "x86_64",
           }
         - {
-            name: "VMActions FreeBSD 13.5 Build (x86_64)",
+            name: "VMActions FreeBSD 15.1 Build (aarch64)",
             os: ubuntu-latest,
             cc: "",
             cxx: "",
             publish_release: true,
-            release_name: "freebsd_13_5-x86_64",
+            release_name: "freebsd_15_1-aarch64",
             release_extension: ".tar.xz",
             archive_command: "tar cvfJ",
             vm_actions: true,
-            vm_release: "13.5",
-            vm_arch: "x86_64",
-          }
-        - {
-            name: "VMActions FreeBSD 15.0 Build (aarch64)",
-            os: ubuntu-latest,
-            cc: "",
-            cxx: "",
-            publish_release: true,
-            release_name: "freebsd_15_0-aarch64",
-            release_extension: ".tar.xz",
-            archive_command: "tar cvfJ",
-            vm_actions: true,
-            vm_release: "15.0",
+            vm_release: "15.1",
             vm_arch: "aarch64",
           }
         - {
-            name: "VMActions FreeBSD 14.4 Build (aarch64)",
+            name: "VMActions FreeBSD 14.5 Build (aarch64)",
             os: ubuntu-latest,
             cc: "",
             cxx: "",
             publish_release: true,
-            release_name: "freebsd_14_4-aarch64",
+            release_name: "freebsd_14_5-aarch64",
             release_extension: ".tar.xz",
             archive_command: "tar cvfJ",
             vm_actions: true,
-            vm_release: "14.4",
-            vm_arch: "aarch64",
-          }
-        - {
-            name: "VMActions FreeBSD 13.5 Build (aarch64)",
-            os: ubuntu-latest,
-            cc: "",
-            cxx: "",
-            publish_release: true,
-            release_name: "freebsd_13_5-aarch64",
-            release_extension: ".tar.xz",
-            archive_command: "tar cvfJ",
-            vm_actions: true,
-            vm_release: "13.5",
+            vm_release: "14.5",
             vm_arch: "aarch64",
           }
         # Disabled FreeBSD riscv64 builds due to lack of pkg support to setup build environment.
         # Likely a FreeBSD riscv64 issue rather than an action issue.
         # - {
-        #     name: "VMActions FreeBSD 15.0 Build (riscv64)",
+        #     name: "VMActions FreeBSD 15.1 Build (riscv64)",
         #     os: ubuntu-latest,
         #     cc: "",
         #     cxx: "",
         #     publish_release: true,
-        #     release_name: "freebsd_15_0-riscv64",
+        #     release_name: "freebsd_15_1-riscv64",
         #     release_extension: ".tar.xz",
         #     archive_command: "tar cvfJ",
         #     vm_actions: true,
-        #     vm_release: "15.0",
+        #     vm_release: "15.1",
         #     vm_arch: "riscv64",
         #   }
         # - {
-        #     name: "VMActions FreeBSD 14.4 Build (riscv64)",
+        #     name: "VMActions FreeBSD 14.5 Build (riscv64)",
         #     os: ubuntu-latest,
         #     cc: "",
         #     cxx: "",
         #     publish_release: true,
-        #     release_name: "freebsd_14_4-riscv64",
+        #     release_name: "freebsd_14_5-riscv64",
         #     release_extension: ".tar.xz",
         #     archive_command: "tar cvfJ",
         #     vm_actions: true,
-        #     vm_release: "14.4",
-        #     vm_arch: "riscv64",
-        #   }
-        # - {
-        #     name: "VMActions FreeBSD 13.5 Build (riscv64)",
-        #     os: ubuntu-latest,
-        #     cc: "",
-        #     cxx: "",
-        #     publish_release: true,
-        #     release_name: "freebsd_13_5-riscv64",
-        #     release_extension: ".tar.xz",
-        #     archive_command: "tar cvfJ",
-        #     vm_actions: true,
-        #     vm_release: "13.5",
+        #     vm_release: "14.5",
         #     vm_arch: "riscv64",
         #   }
         - {
@@ -568,16 +532,13 @@ jobs:
       hash-omnios_r151054-x86_64:                                     ${{ steps.hash.outputs.hash-omnios_r151054-x86_64 }}
       hash-openindiana-x86_64:                                        ${{ steps.hash.outputs.hash-openindiana-x86_64 }}
       hash-solaris_11_4-x86_64:                                       ${{ steps.hash.outputs.hash-solaris_11_4-x86_64 }}
-      hash-tribblix_0m41-x86_64:                                       ${{ steps.hash.outputs.hash-tribblix_0m41-x86_64 }}
-      hash-freebsd_15_0-x86_64:                                       ${{ steps.hash.outputs.hash-freebsd_15_0-x86_64 }}
-      hash-freebsd_14_4-x86_64:                                       ${{ steps.hash.outputs.hash-freebsd_14_4-x86_64 }}
-      hash-freebsd_13_5-x86_64:                                       ${{ steps.hash.outputs.hash-freebsd_13_5-x86_64 }}
-      hash-freebsd_15_0-aarch64:                                      ${{ steps.hash.outputs.hash-freebsd_15_0-aarch64 }}
-      hash-freebsd_14_4-aarch64:                                      ${{ steps.hash.outputs.hash-freebsd_14_4-aarch64 }}
-      hash-freebsd_13_5-aarch64:                                      ${{ steps.hash.outputs.hash-freebsd_13_5-aarch64 }}
-      # hash-freebsd_15_0-riscv64:                                      ${{ steps.hash.outputs.hash-freebsd_15_0-riscv64 }}
-      # hash-freebsd_14_4-riscv64:                                      ${{ steps.hash.outputs.hash-freebsd_14_4-riscv64 }}
-      # hash-freebsd_13_5-riscv64:                                      ${{ steps.hash.outputs.hash-freebsd_13_5-riscv64 }}
+      hash-tribblix_0m41_1-x86_64:                                     ${{ steps.hash.outputs.hash-tribblix_0m41_1-x86_64 }}
+      hash-freebsd_15_1-x86_64:                                       ${{ steps.hash.outputs.hash-freebsd_15_1-x86_64 }}
+      hash-freebsd_14_5-x86_64:                                       ${{ steps.hash.outputs.hash-freebsd_14_5-x86_64 }}
+      hash-freebsd_15_1-aarch64:                                      ${{ steps.hash.outputs.hash-freebsd_15_1-aarch64 }}
+      hash-freebsd_14_5-aarch64:                                      ${{ steps.hash.outputs.hash-freebsd_14_5-aarch64 }}
+      # hash-freebsd_15_1-riscv64:                                      ${{ steps.hash.outputs.hash-freebsd_15_1-riscv64 }}
+      # hash-freebsd_14_5-riscv64:                                      ${{ steps.hash.outputs.hash-freebsd_14_5-riscv64 }}
       hash-dragonflybsd-x86_64:                                       ${{ steps.hash.outputs.hash-dragonflybsd-x86_64 }}
       hash-openbsd-x86_64:                                            ${{ steps.hash.outputs.hash-openbsd-x86_64 }}
       hash-openbsd-aarch64:                                           ${{ steps.hash.outputs.hash-openbsd-aarch64 }}
@@ -615,7 +576,7 @@ jobs:
     # honoring the step if:.
     # - name: Harden Runner
     #   if: matrix.config.image == '' && matrix.config.vm_actions == false
-    #   uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+    #   uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
     #   with:
     #     egress-policy: audit
 
@@ -627,9 +588,10 @@ jobs:
 
     - name: Setup MSYS2
       if: matrix.config.msys2_msystem != ''
-      uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
       with:
         msystem: ${{ matrix.config.msys2_msystem }}
+        suppress-deprecation-warnings: ${{ matrix.config.msys2_msystem_deprecation }}
         update: true
         install: >-
           base-devel
@@ -641,8 +603,7 @@ jobs:
 
     - name: Settings vars for MSVC
       if: startsWith(matrix.config.name, 'Windows MSVC')
-      # uses: ilammy/msvc-dev-cmd@v1 # Deprecated in favor of TheMrMilchmann/setup-msvc-dev which is updated for node25
-      uses: TheMrMilchmann/setup-msvc-dev@368ef7d1ee4d1171b31d4a7f67f4d954f903f5a9 # v4.1.0
+      uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
       with:
         arch: ${{ matrix.config.arch }}
 
@@ -850,7 +811,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions OmniOS)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions OmniOS')
-      uses: vmactions/omnios-vm@9576f0b6d15e7696548409baa533bc0a339caf42 # v1.3.7
+      uses: vmactions/omnios-vm@aeee92416495d9685b2997d954f6b063ae5b832d # v1.3.8
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -877,7 +838,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions OpenIndiana)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions OpenIndiana')
-      uses: vmactions/openindiana-vm@21e57a45fc8dbfc8b20804ba707c1dad6c271b4f # v1.1.6
+      uses: vmactions/openindiana-vm@b0669479e0325a25198dc7ed2a4b6089e98f91b3 # v1.2.0
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -933,7 +894,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions Solaris)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions Solaris')
-      uses: vmactions/solaris-vm@a11f407d3720a3717673d4194f19ee63b284977e # v1.4.0
+      uses: vmactions/solaris-vm@1c166978f5a2c1f87f1c9d4d8dd85ae3d1eff6f7 # v1.4.2
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -953,7 +914,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions Tribblix)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions Tribblix')
-      uses: vmactions/tribblix-vm@036967a9232db5edb0432ca7970d771d3a3c2853 # v1.0.6
+      uses: vmactions/tribblix-vm@3420c87b5986fc95c5cc53a6ab8926a7e7acf6be # v1.0.7
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -973,7 +934,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions FreeBSD)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions FreeBSD')
-      uses: vmactions/freebsd-vm@4469451fe39bee80be4066836c5170362e9349f3 # v1.5.7
+      uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -992,7 +953,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions DragonFlyBSD)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions DragonFlyBSD')
-      uses: vmactions/dragonflybsd-vm@7cd7c9b7f2b06e8e03d2337a9476995f3c112acf # v1.3.3
+      uses: vmactions/dragonflybsd-vm@84881684c8771163f1dd37820a358aa3cd8bc2f2 # v1.3.5
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -1011,7 +972,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions OpenBSD)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions OpenBSD')
-      uses: vmactions/openbsd-vm@86cdc08415d9d0865267e686561e276c52d62530 # v1.4.7
+      uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -1030,7 +991,7 @@ jobs:
 
     - name: Install Meson and Ninja and Build (VMActions NetBSD)
       if: matrix.config.vm_actions == true && startsWith(matrix.config.name, 'VMActions NetBSD')
-      uses: vmactions/netbsd-vm@20ee93a005c9fc78743e6e05269f4cb023b87413 # v1.5.0
+      uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
       with:
         envs: 'DESTDIR SOURCE_DATE_EPOCH'
         release: ${{ matrix.config.vm_release }}
@@ -1055,7 +1016,7 @@ jobs:
 
     - name: Install Go for nfpm
       if: ${{ matrix.config.publish_release && matrix.config.create_package }}
-      uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: 'stable'
         cache: false
@@ -1203,7 +1164,7 @@ jobs:
 
     - name: Uploading artifacts
       if: ${{ matrix.config.publish_release }}
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ format('{0}', matrix.config.release_name) }}
         path: |
@@ -1227,7 +1188,7 @@ jobs:
           fetch-depth: 1
 
       - name: Download all artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts/
 
