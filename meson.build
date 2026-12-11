@@ -3,7 +3,7 @@
 project(
     'openSeaChest',
     'c',
-    version: 'v26.12.0',
+    version: 'v26.12.0-alpha-1',
     license: 'MPL-2.0',
     default_options: [
         'meson_version: >=0.56.0',

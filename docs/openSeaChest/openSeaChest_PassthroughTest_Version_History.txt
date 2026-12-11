@@ -14,7 +14,7 @@ v26.12.0  11-Dec-2026  Added new options to configure the Seagate HDD performanc
                        The USB VID/PID and adapter lookup has been reworked to use profiles instead of
                        exact matching. As a result, a broader range of USB enclosures and adapters may
                        now be supported, and overall behavior should improve.
-                       Fixed mode page 3F and 3F-FF handling for ATA devices (display, reset, etc.).
+                       Fixed mode page 3F and 3F-FF handling for SAS devices (display, reset, etc.).
                        Added workarounds for SAS depopulate/repopulate commands, and restructured those
                        routines.
                        The default transfer size is now determined across the library while taking
