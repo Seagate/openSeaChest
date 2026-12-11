@@ -1285,7 +1285,7 @@ int main(int argc, char* argv[])
                     }
                     else
                     {
-                        if (secureFile->error == SEC_FILE_INSECURE_PATH)
+                        if (secureFile != M_NULLPTR && secureFile->error == SEC_FILE_INSECURE_PATH)
                         {
                             if (VERBOSITY_QUIET < toolVerbosity)
                             {
@@ -1306,7 +1306,7 @@ int main(int argc, char* argv[])
                 }
                 else
                 {
-                    if (secureFile->error == SEC_FILE_INSECURE_PATH)
+                    if (secureFile != M_NULLPTR && secureFile->error == SEC_FILE_INSECURE_PATH)
                     {
                         if (VERBOSITY_QUIET < toolVerbosity)
                         {
@@ -1513,7 +1513,7 @@ int main(int argc, char* argv[])
                                 }
                                 else
                                 {
-                                    if (secureFile->error == SEC_FILE_INSECURE_PATH)
+                                    if (secureFile != M_NULLPTR && secureFile->error == SEC_FILE_INSECURE_PATH)
                                     {
                                         if (VERBOSITY_QUIET < toolVerbosity)
                                         {
