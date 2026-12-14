@@ -1553,6 +1553,29 @@ extern "C"
     bool SET_DEXCPT_MODE_VALUE   = false;
 #define SET_DEXCPT_MODE_LONG_OPT_STRING "setDEXCPT"
 #define SET_DEXCPT_MODE_LONG_OPT        {SET_DEXCPT_MODE_LONG_OPT_STRING, required_argument, M_NULLPTR, 0}
+
+// Set ARRE mode
+#define SET_ARRE_MODE_FLAG    setARREMode
+#define SET_ARRE_MODE_VALUE   setARREValue
+#define SET_ARRE_MODE_DEFAULT setARREDefault
+#define SET_ARRE_MODE_VARS                                                                                             \
+    bool SET_ARRE_MODE_FLAG    = false;                                                                                 \
+    bool SET_ARRE_MODE_DEFAULT = false;                                                                                 \
+    bool SET_ARRE_MODE_VALUE   = false;
+#define SET_ARRE_MODE_LONG_OPT_STRING "setARRE"
+#define SET_ARRE_MODE_LONG_OPT        {SET_ARRE_MODE_LONG_OPT_STRING, required_argument, M_NULLPTR, 0}
+
+// Set AWRE mode
+#define SET_AWRE_MODE_FLAG    setAWREMode
+#define SET_AWRE_MODE_VALUE   setAWREValue
+#define SET_AWRE_MODE_DEFAULT setAWREDefault
+#define SET_AWRE_MODE_VARS                                                                                             \
+    bool SET_AWRE_MODE_FLAG    = false;                                                                                 \
+    bool SET_AWRE_MODE_DEFAULT = false;                                                                                 \
+    bool SET_AWRE_MODE_VALUE   = false;
+#define SET_AWRE_MODE_LONG_OPT_STRING "setAWRE"
+#define SET_AWRE_MODE_LONG_OPT        {SET_AWRE_MODE_LONG_OPT_STRING, required_argument, M_NULLPTR, 0}
+
 #define PERFORMANCE_MODE_INFO    performanceModeInfo
 #define PERFORMANCE_MODE_FLAG    performanceMode
 #define PERFORMANCE_MODE_VALUE   performanceModeValue
@@ -3885,6 +3908,10 @@ extern "C"
     void print_Set_MRIE_Help(bool shortHelp);
     void print_Set_EWASC_Help(bool shortHelp);
     void print_Set_DEXCPT_Help(bool shortHelp);
+
+    void print_Set_ARRE_Help(bool shortHelp);
+
+    void print_Set_AWRE_Help(bool shortHelp);
 
     void print_SMART_Attribute_Autosave_Help(bool shortHelp);
 

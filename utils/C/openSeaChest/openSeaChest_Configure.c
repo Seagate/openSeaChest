@@ -134,6 +134,8 @@ int main(int argc, char* argv[])
     SCSI_SHOW_MP_VARS
     SCSI_RESET_LP_VARS
     SCSI_SET_MP_VARS
+    SET_ARRE_MODE_VARS
+    SET_AWRE_MODE_VARS
     LOWLEVEL_INFO_VAR
 
     ATA_DCO_RESTORE_VAR
@@ -222,6 +224,8 @@ int main(int argc, char* argv[])
         SCSI_SHOW_MP_LONG_OPTS,
         SCSI_RESET_LP_LONG_OPTS,
         SCSI_SET_MP_LONG_OPT,
+        SET_ARRE_MODE_LONG_OPT,
+        SET_AWRE_MODE_LONG_OPT,
         ATA_DCO_RESTORE_LONG_OPT,
         ATA_DCO_FREEZE_LONG_OPT,
         ATA_DCO_IDENTIFY_LONG_OPT,
@@ -1165,6 +1169,48 @@ int main(int argc, char* argv[])
                     exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
                 }
             }
+            else if (strcmp(longopts[optionIndex].name, SET_ARRE_MODE_LONG_OPT_STRING) == 0)
+            {
+                SET_ARRE_MODE_FLAG = true;
+                if (strcmp(optarg, "default") == 0)
+                {
+                    SET_ARRE_MODE_DEFAULT = true;
+                }
+                else if (strcmp(optarg, "enable") == 0)
+                {
+                    SET_ARRE_MODE_VALUE = true;
+                }
+                else if (strcmp(optarg, "disable") == 0)
+                {
+                    SET_ARRE_MODE_VALUE = false;
+                }
+                else
+                {
+                    print_Error_In_Cmd_Line_Args(SET_ARRE_MODE_LONG_OPT_STRING, optarg);
+                    exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
+                }
+            }
+            else if (strcmp(longopts[optionIndex].name, SET_AWRE_MODE_LONG_OPT_STRING) == 0)
+            {
+                SET_AWRE_MODE_FLAG = true;
+                if (strcmp(optarg, "default") == 0)
+                {
+                    SET_AWRE_MODE_DEFAULT = true;
+                }
+                else if (strcmp(optarg, "enable") == 0)
+                {
+                    SET_AWRE_MODE_VALUE = true;
+                }
+                else if (strcmp(optarg, "disable") == 0)
+                {
+                    SET_AWRE_MODE_VALUE = false;
+                }
+                else
+                {
+                    print_Error_In_Cmd_Line_Args(SET_AWRE_MODE_LONG_OPT_STRING, optarg);
+                    exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
+                }
+            }
             else if (strcmp(longopts[optionIndex].name, SCSI_RESET_LP_LONG_OPT_STRING) == 0)
             {
                 SCSI_RESET_LP_OP = true;
@@ -1902,7 +1948,7 @@ int main(int argc, char* argv[])
     }
     // check that we were given at least one test to perform...if not, show the help and exit
     if (!(DEVICE_INFO_FLAG || TEST_UNIT_READY_FLAG ||
-          LOWLEVEL_INFO_FLAG
+          LOWLEVEL_INFO_FLAG || SET_ARRE_MODE_FLAG || SET_AWRE_MODE_FLAG
           // check for other tool specific options here
           || CAPACITY_MODEL_NUMBER_MAPPING_FLAG || RESTORE_MAX_LBA_FLAG || SET_MAX_LBA_FLAG || SET_PHY_SPEED_FLAG ||
           SET_READY_LED_FLAG || READY_LED_INFO_FLAG || WRITE_CACHE_FLAG || READ_LOOK_AHEAD_FLAG ||
@@ -4858,6 +4904,92 @@ int main(int argc, char* argv[])
             }
         }
 
+        if (SET_ARRE_MODE_FLAG)
+        {
+            switch (set_ARRE_Mode(&deviceList[deviceIter], SET_ARRE_MODE_VALUE, SET_ARRE_MODE_DEFAULT))
+            {
+            case SUCCESS:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    if (SET_ARRE_MODE_DEFAULT)
+                    {
+                        print_str("Successfully set ARRE mode to default value\n");
+                    }
+                    else if (SET_ARRE_MODE_VALUE)
+                    {
+                        print_str("Successfully enabled ARRE mode.\n");
+                    }
+                    else
+                    {
+                        print_str("Successfully disabled ARRE mode.\n");
+                    }
+
+                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    {
+                        print_str("NOTE: This command may have affected more than 1 logical unit\n");
+                    }
+                }
+                break;
+            case NOT_SUPPORTED:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    print_str("Changing ARRE mode not supported or attempted to change to an unsupported mode\n");
+                }
+                exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
+                break;
+            default:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    print_str("Failed to change ARRE mode.\n");
+                }
+                exitCode = UTIL_EXIT_OPERATION_FAILURE;
+                break;
+            }
+        }
+
+        if (SET_AWRE_MODE_FLAG)
+        {
+            switch (set_AWRE_Mode(&deviceList[deviceIter], SET_AWRE_MODE_VALUE, SET_AWRE_MODE_DEFAULT))
+            {
+            case SUCCESS:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    if (SET_AWRE_MODE_DEFAULT)
+                    {
+                        print_str("Successfully set AWRE mode to default value\n");
+                    }
+                    else if (SET_AWRE_MODE_VALUE)
+                    {
+                        print_str("Successfully enabled AWRE mode.\n");
+                    }
+                    else
+                    {
+                        print_str("Successfully disabled AWRE mode.\n");
+                    }
+
+                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    {
+                        print_str("NOTE: This command may have affected more than 1 logical unit\n");
+                    }
+                }
+                break;
+            case NOT_SUPPORTED:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    print_str("Changing AWRE mode not supported or attempted to change to an unsupported mode\n");
+                }
+                exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
+                break;
+            default:
+                if (VERBOSITY_QUIET < toolVerbosity)
+                {
+                    print_str("Failed to change AWRE mode.\n");
+                }
+                exitCode = UTIL_EXIT_OPERATION_FAILURE;
+                break;
+            }
+        }
+
         if (WRV_INFO)
         {
             wrvInfo info;
@@ -5280,6 +5412,8 @@ void utility_Usage(bool shortUsage)
     print_SCSI_MP_Restore_Help(shortUsage);
     print_SCSI_MP_Save_Help(shortUsage);
     print_Set_SCSI_MP_Help(shortUsage);
+    print_Set_ARRE_Help(shortUsage);
+    print_Set_AWRE_Help(shortUsage);
     print_Performance_Mode_Help(shortUsage);
     print_Thermal_Throttle_Help(shortUsage);
     print_Show_SCSI_MP_Output_Mode_Help(shortUsage);

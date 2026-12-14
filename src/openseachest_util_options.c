@@ -3116,6 +3116,35 @@ void print_Set_DEXCPT_Help(bool shortHelp)
         print_str("\t\t         with multiple logical units or namespaces.\n\n");
     }
 }
+void print_Set_ARRE_Help(bool shortHelp)
+{
+    printf("\t--%s [ disable | enable | default ]  (SAS Only)\n", SET_ARRE_MODE_LONG_OPT_STRING);
+    if (!shortHelp)
+    {
+        print_str("\t\tUse this option to change the ARRE (Automatic Read Reallocation\n");
+        print_str("\t\tEnabled) bit on the read/write error recovery mode page.\n");
+        print_str("\t\t    default - set to the drive default\n");
+        print_str("\t\t    enable  - enable automatic read reallocation\n");
+        print_str("\t\t    disable - disable automatic read reallocation\n");
+        print_str("\t\tWARNING: Changing ARRE may affect all LUNs/namespaces for devices\n");
+        print_str("\t\t         with multiple logical units or namespaces.\n\n");
+    }
+}
+
+void print_Set_AWRE_Help(bool shortHelp)
+{
+    printf("\t--%s [ disable | enable | default ]  (SAS Only)\n", SET_AWRE_MODE_LONG_OPT_STRING);
+    if (!shortHelp)
+    {
+        print_str("\t\tUse this option to change the AWRE (Automatic Write Reallocation\n");
+        print_str("\t\tEnabled) bit on the read/write error recovery mode page.\n");
+        print_str("\t\t    default - set to the drive default\n");
+        print_str("\t\t    enable  - enable automatic write reallocation\n");
+        print_str("\t\t    disable - disable automatic write reallocation\n");
+        print_str("\t\tWARNING: Changing AWRE may affect all LUNs/namespaces for devices\n");
+        print_str("\t\t         with multiple logical units or namespaces.\n\n");
+    }
+}
 void print_Performance_Mode_Help(bool shortHelp)
 {
     printf("\t--%s [info | enable | disable]  (SAS Only)\n", PERFORMANCE_MODE_LONG_OPT_STRING);
