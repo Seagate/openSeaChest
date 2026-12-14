@@ -2681,12 +2681,15 @@ int main(int argc, char* argv[])
 
         if (SET_POWER_CONSUMPTION_FLAG)
         {
-            eReturnValues pcRet = SUCCESS;
+            eReturnValues pcRet          = SUCCESS;
+            double        selectedWatts  = 0.0;
+            bool          clampedToLimit = false;
             if (!SET_POWER_CONSUMPTION_DEFAULT_FLAG && !SET_POWER_CONSUMPTION_DISABLE_FLAG &&
                 SET_POWER_CONSUMPTION_ACTIVE_LEVEL_VALUE == PC_ACTIVE_LEVEL_IDENTIFIER)
             {
-                pcRet = map_Watt_Value_To_Power_Consumption_Identifier(
-                    &deviceList[deviceIter], SET_POWER_CONSUMPTION_WATTS_VALUE, &SET_POWER_CONSUMPTION_VALUE);
+                pcRet = map_Watt_Value_To_Power_Consumption_Identifier_2(
+                    &deviceList[deviceIter], SET_POWER_CONSUMPTION_WATTS_VALUE, &SET_POWER_CONSUMPTION_VALUE,
+                    &selectedWatts, &clampedToLimit);
             }
             if (pcRet == SUCCESS)
             {
@@ -2704,6 +2707,23 @@ int main(int argc, char* argv[])
                         else
                         {
                             print_str("Successfully set power consumption value for device!\n");
+                            if (clampedToLimit)
+                            {
+                                if (SET_POWER_CONSUMPTION_WATTS_VALUE > selectedWatts)
+                                {
+                                    printf(
+                                        "NOTE: The requested value exceeds the device's supported range. Setting "
+                                        "power consumption to the highest supported value of %.2f W.\n",
+                                        selectedWatts);
+                                }
+                                else
+                                {
+                                    printf(
+                                        "NOTE: The requested value is below the device's supported range. Setting "
+                                        "power consumption to the lowest supported value of %.2f W.\n",
+                                        selectedWatts);
+                                }
+                            }
                             if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
                             {
                                 print_str("NOTE: This command may have affected more than 1 logical unit\n");

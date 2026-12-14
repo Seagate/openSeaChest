@@ -1690,7 +1690,9 @@ void print_Set_Power_Consumption_Help(bool shortHelp)
         print_str("\t\t  lowest - sets the active level to \"lowest\"\n");
         print_str("\t\t  disabled - sets power consumption control to disabled (SATA Only)\n");
         print_str("\t\t  watt value - sets the device to a nearest watt value\n");
-        print_str("\t\t               less than or equal to the value entered.\n");
+        print_str("\t\t               less than or equal to the value entered. Values\n");
+        print_str("\t\t               above or below the supported range are clamped to\n");
+        print_str("\t\t               the nearest supported value.\n");
         print_str("\t\t               Power consumption watt values are listed with the\n");
         printf("\t\t               --%s command line option.\n", SHOW_POWER_CONSUMPTION_LONG_OPT_STRING);
         print_str("\t\tWARNING: When setting power consumption to high, intermediate, or low,\n");
