@@ -7696,9 +7696,9 @@ static void setup_ATA_ID_Info(ptrPassthroughTestParams inputs,
                                         inputs->device->drive_info.bridge_info.childDriveSN,
                                         inputs->device->drive_info.bridge_info.childDriveFW);
 
-    // get the WWN
+    // get the WWN - one of the only big endian fields in ATA
     inputs->device->drive_info.bridge_info.childWWN =
-        M_WordsTo8ByteValue(le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word108),
+        words_To_Uint64(le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word108),
                             le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word109),
                             le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word110),
                             inputs->device->drive_info.IdentifyData.ata.Word111);
@@ -7712,7 +7712,7 @@ static void setup_ATA_ID_Info(ptrPassthroughTestParams inputs,
         if ((le16_to_host(ident_word[106]) & BIT12) == BIT12)
         {
             inputs->device->drive_info.bridge_info.childDeviceBlockSize =
-                M_WordsTo4ByteValue(le16_to_host(ident_word[118]), le16_to_host(ident_word[117]));
+                words_To_Uint32(le16_to_host(ident_word[118]), le16_to_host(ident_word[117]));
             inputs->device->drive_info.bridge_info.childDeviceBlockSize *= 2; // convert to words to bytes
         }
         else // means that logical sector size is 512bytes
@@ -8454,7 +8454,8 @@ static bool test_SAT_Capabilities(ptrPassthroughTestParams inputs, ptrScsiDevInf
                                                     scsiInformation->vpdData.designators[iter].designator[5],
                                                     scsiInformation->vpdData.designators[iter].designator[6],
                                                     scsiInformation->vpdData.designators[iter].designator[7]);
-                            uint64_t ataWWN = M_WordsTo8ByteValue(
+                            // WWN is one of the few fields in ATA that uses big endian
+                            uint64_t ataWWN = words_To_Uint64(
                                 le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word108),
                                 le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word109),
                                 le16_to_host(inputs->device->drive_info.IdentifyData.ata.Word110),
