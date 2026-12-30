@@ -1109,7 +1109,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1117,6 +1117,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1129,25 +1130,27 @@ int main(int argc, char* argv[])
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
                            deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1155,32 +1158,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1191,7 +1196,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -1200,7 +1205,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -1209,7 +1214,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -1218,12 +1223,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -1232,7 +1232,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -1241,10 +1241,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1262,7 +1262,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1274,8 +1274,16 @@ int main(int argc, char* argv[])
 #endif
 
         // multiple the error limit by the number of logical sectors per physical sector
-        ERROR_LIMIT_FLAG *= C_CAST(uint16_t, (deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                              deviceList[deviceIter].drive_info.deviceBlockSize));
+        uint16_t devErrorLimit = ERROR_LIMIT_FLAG;
+        if (ERROR_LIMIT_LOGICAL_COUNT)
+        {
+            devErrorLimit *= get_Logical_Sectors_Per_Physical_Sector(&deviceList[deviceIter]);
+        }
+        if (devErrorLimit < ERROR_LIMIT_FLAG)
+        {
+            // probably overflow of 16bits, so set as high as we can...close enough
+            devErrorLimit = UINT16_MAX; 
+        }
 
         // make sure a time was entered, otherwise, set to 1 minute
         if (SECONDS_TIME_FLAG == 0 && MINUTES_TIME_FLAG == 0 && HOURS_TIME_FLAG == 0)
@@ -1333,7 +1341,7 @@ int main(int argc, char* argv[])
         if (DISPLAY_LBA_FLAG)
         {
             uint8_t* displaySector = M_REINTERPRET_CAST(
-                uint8_t*, safe_calloc_aligned(deviceList[deviceIter].drive_info.deviceBlockSize, sizeof(uint8_t),
+                uint8_t*, safe_calloc_aligned(get_Device_BlockSize(&deviceList[deviceIter]), sizeof(uint8_t),
                                               deviceList[deviceIter].os_info.minimumAlignment));
             if (!displaySector)
             {
@@ -1342,17 +1350,17 @@ int main(int argc, char* argv[])
             }
             if (USE_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_MaxLba(&deviceList[deviceIter]);
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
             }
             if (SUCCESS == read_LBA(&deviceList[deviceIter], DISPLAY_LBA_THE_LBA, false, displaySector,
-                                    deviceList[deviceIter].drive_info.deviceBlockSize))
+                                    get_Device_BlockSize(&deviceList[deviceIter])))
             {
                 printf("\nContents of LBA %" PRIu64 ":\n", DISPLAY_LBA_THE_LBA);
-                print_Data_Buffer(displaySector, deviceList[deviceIter].drive_info.deviceBlockSize, true);
+                print_Data_Buffer(displaySector, get_Device_BlockSize(&deviceList[deviceIter]), true);
             }
             else
             {
@@ -1482,13 +1490,8 @@ int main(int argc, char* argv[])
             {
                 print_str("Starting long generic test.\n");
             }
-            if (ERROR_LIMIT_LOGICAL_COUNT)
-            {
-                ERROR_LIMIT_FLAG *= C_CAST(uint16_t, deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                                         deviceList[deviceIter].drive_info.deviceBlockSize);
-            }
             switch (long_Generic_Test(&deviceList[deviceIter], C_CAST(eRWVCommandType, GENERIC_TEST_MODE_FLAG),
-                                      ERROR_LIMIT_FLAG, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG, REPAIR_AT_END_FLAG,
+                                      devErrorLimit, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG, REPAIR_AT_END_FLAG,
                                       M_NULLPTR, M_NULLPTR, HIDE_LBA_COUNTER))
             {
             case SUCCESS:
@@ -1516,38 +1519,45 @@ int main(int argc, char* argv[])
         if (RUN_USER_GENERIC_TEST)
         {
             uint64_t localRange = USER_GENERIC_RANGE_FLAG;
-            if (localRange > 0)
+            bool     usingMaxLBA = false;
+            if (USE_MAX_LBA)
             {
-                if (USER_GENERIC_RANGE_UNITS_SPECIFIED)
-                {
-                    // this will convert the byte size to the nearest logical block (rounding up)
-                    localRange = ((localRange + deviceList[deviceIter].drive_info.deviceBlockSize) - 1) /
-                                 deviceList[deviceIter].drive_info.deviceBlockSize;
-                }
-                if (USE_MAX_LBA)
-                {
-                    USER_GENERIC_START_FLAG = deviceList[deviceIter].drive_info.deviceMaxLba;
-                    if (USER_GENERIC_RANGE_FLAG == 0 || USER_GENERIC_RANGE_FLAG > 1)
-                    {
-                        localRange = 1;
-                    }
-                }
-                else if (USE_CHILD_MAX_LBA)
-                {
-                    USER_GENERIC_START_FLAG = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
-                    if (USER_GENERIC_RANGE_FLAG == 0 || USER_GENERIC_RANGE_FLAG > 1)
-                    {
-                        localRange = 1;
-                    }
-                }
-                if (USER_GENERIC_RANGE_FLAG == 0 &&
-                    USER_GENERIC_START_FLAG == deviceList[deviceIter].drive_info.deviceMaxLba)
+                USER_GENERIC_START_FLAG = return_Device_MaxLba(&deviceList[deviceIter]);
+                if (localRange > 1)
                 {
                     localRange = 1;
                 }
-                else if (USER_GENERIC_RANGE_FLAG == 0 && USER_GENERIC_START_FLAG != UINT64_MAX)
+                usingMaxLBA = true;
+            }
+            else if (USE_CHILD_MAX_LBA)
+            {
+                USER_GENERIC_START_FLAG = return_Device_Child_MaxLba(&deviceList[deviceIter]);
+                if (localRange > 1)
                 {
-                    localRange = deviceList[deviceIter].drive_info.deviceMaxLba - USER_GENERIC_START_FLAG;
+                    localRange = 1;
+                }
+                usingMaxLBA = true;
+            }
+            if (localRange > 0)
+            {
+                if (!usingMaxLBA && USER_GENERIC_RANGE_UNITS_SPECIFIED)
+                {
+                    // this will convert the byte size to the nearest logical block (rounding up)
+                    localRange = 
+                    uint64_round_up_generic(localRange + get_Device_BlockSize(&deviceList[deviceIter]),
+                                            get_Device_BlockSize(&deviceList[deviceIter])) /
+                                            get_Device_BlockSize(&deviceList[deviceIter]);
+                }
+                if (USER_GENERIC_START_FLAG != UINT64_MAX && 
+                    localRange > return_Device_MaxLba(&deviceList[deviceIter]) - USER_GENERIC_START_FLAG)
+                {
+                    if (VERBOSITY_QUIET < toolVerbosity)
+                    {
+                        printf("Adjusting user generic test to stay at or below maxLBA %" PRIu64 ".\n", 
+                            return_Device_MaxLba(&deviceList[deviceIter]));
+                    }
+                    // ensure we won't go beyond maxlba
+                    localRange = return_Device_MaxLba(&deviceList[deviceIter]) - USER_GENERIC_START_FLAG + 1;
                 }
                 if (localRange > 0 && USER_GENERIC_START_FLAG != UINT64_MAX)
                 {
@@ -1556,14 +1566,9 @@ int main(int argc, char* argv[])
                         printf("Starting user generic test starting at LBA %" PRIu64 " for the range %" PRIu64 "\n",
                                USER_GENERIC_START_FLAG, localRange);
                     }
-                    if (ERROR_LIMIT_LOGICAL_COUNT)
-                    {
-                        ERROR_LIMIT_FLAG *= C_CAST(uint16_t, deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                                                 deviceList[deviceIter].drive_info.deviceBlockSize);
-                    }
                     switch (user_Sequential_Test(
                         &deviceList[deviceIter], C_CAST(eRWVCommandType, GENERIC_TEST_MODE_FLAG),
-                        USER_GENERIC_START_FLAG, localRange, ERROR_LIMIT_FLAG, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG,
+                        USER_GENERIC_START_FLAG, localRange, devErrorLimit, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG,
                         REPAIR_AT_END_FLAG, M_NULLPTR, M_NULLPTR, HIDE_LBA_COUNTER))
                     {
                     case SUCCESS:
@@ -1589,16 +1594,7 @@ int main(int argc, char* argv[])
                 }
                 else
                 {
-                    if (USER_GENERIC_RANGE_FLAG == 0)
-                    {
-                        exitCode = UTIL_EXIT_ERROR_IN_COMMAND_LINE;
-                        if (VERBOSITY_QUIET < toolVerbosity)
-                        {
-                            print_str("You must enter a valid range!\n");
-                        }
-                        // you must enter a valid range
-                    }
-                    else if (USER_GENERIC_START_FLAG == UINT64_MAX)
+                    if (USER_GENERIC_START_FLAG == UINT64_MAX)
                     {
                         // you must enter a valid starting LBA
                         exitCode = UTIL_EXIT_ERROR_IN_COMMAND_LINE;
@@ -1626,13 +1622,8 @@ int main(int argc, char* argv[])
                     print_Time_To_Screen(M_NULLPTR, &days, &hours, &minutes, &seconds);
                     print_str("\n");
                 }
-                if (ERROR_LIMIT_LOGICAL_COUNT)
-                {
-                    ERROR_LIMIT_FLAG *= C_CAST(uint16_t, deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                                             deviceList[deviceIter].drive_info.deviceBlockSize);
-                }
                 switch (user_Timed_Test(&deviceList[deviceIter], C_CAST(eRWVCommandType, GENERIC_TEST_MODE_FLAG),
-                                        USER_GENERIC_START_FLAG, timeInSeconds, ERROR_LIMIT_FLAG, STOP_ON_ERROR_FLAG,
+                                        USER_GENERIC_START_FLAG, timeInSeconds, devErrorLimit, STOP_ON_ERROR_FLAG,
                                         REPAIR_ON_FLY_FLAG, REPAIR_AT_END_FLAG, M_NULLPTR, M_NULLPTR, HIDE_LBA_COUNTER))
                 {
                 case SUCCESS:
@@ -1836,8 +1827,8 @@ int main(int argc, char* argv[])
             if (OD_MD_ID_TEST_UNITS_SPECIFIED)
             {
                 // this will convert the byte size to the nearest logical block (rounding up)
-                localRange = ((localRange + deviceList[deviceIter].drive_info.deviceBlockSize) - 1) /
-                             deviceList[deviceIter].drive_info.deviceBlockSize;
+                localRange = ((localRange + get_Device_BlockSize(&deviceList[deviceIter])) - 1) /
+                             get_Device_BlockSize(&deviceList[deviceIter]);
             }
             uint64_t OdMdIdTestSeconds =
                 SECONDS_TIME_FLAG + (MINUTES_TIME_FLAG * UINT64_C(60)) + (HOURS_TIME_FLAG * UINT64_C(3600));
@@ -1847,14 +1838,9 @@ int main(int argc, char* argv[])
                 {
                     print_str("Starting diameter test\n");
                 }
-                if (ERROR_LIMIT_LOGICAL_COUNT)
-                {
-                    ERROR_LIMIT_FLAG *= C_CAST(uint16_t, deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                                             deviceList[deviceIter].drive_info.deviceBlockSize);
-                }
                 switch (diameter_Test_Range(&deviceList[deviceIter], C_CAST(eRWVCommandType, GENERIC_TEST_MODE_FLAG),
                                             PERFORM_OD_TEST, PERFORM_MD_TEST, PERFORM_ID_TEST, localRange,
-                                            ERROR_LIMIT_FLAG, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG,
+                                            devErrorLimit, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG,
                                             REPAIR_AT_END_FLAG, M_NULLPTR, M_NULLPTR, HIDE_LBA_COUNTER))
                 {
                 case SUCCESS:
@@ -1882,14 +1868,9 @@ int main(int argc, char* argv[])
             else if (OdMdIdTestSeconds > 0)
             {
                 // run a timed OD MD ID test
-                if (ERROR_LIMIT_LOGICAL_COUNT)
-                {
-                    ERROR_LIMIT_FLAG *= C_CAST(uint16_t, deviceList[deviceIter].drive_info.devicePhyBlockSize /
-                                                             deviceList[deviceIter].drive_info.deviceBlockSize);
-                }
                 switch (diameter_Test_Time(&deviceList[deviceIter], C_CAST(eRWVCommandType, GENERIC_TEST_MODE_FLAG),
                                            PERFORM_OD_TEST, PERFORM_MD_TEST, PERFORM_ID_TEST, OdMdIdTestSeconds,
-                                           ERROR_LIMIT_FLAG, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG, REPAIR_AT_END_FLAG,
+                                           devErrorLimit, STOP_ON_ERROR_FLAG, REPAIR_ON_FLY_FLAG, REPAIR_AT_END_FLAG,
                                            HIDE_LBA_COUNTER, M_NULLPTR, M_NULLPTR))
                 {
                 case SUCCESS:
