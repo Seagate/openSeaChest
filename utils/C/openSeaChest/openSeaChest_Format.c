@@ -1203,7 +1203,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1211,6 +1211,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1218,30 +1219,32 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1249,32 +1252,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1285,7 +1290,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -1294,7 +1299,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -1303,7 +1308,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -1312,12 +1317,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -1326,7 +1326,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -1335,10 +1335,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1356,7 +1356,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1417,7 +1417,7 @@ int main(int argc, char* argv[])
         if (DISPLAY_LBA_FLAG)
         {
             uint8_t* displaySector = M_REINTERPRET_CAST(
-                uint8_t*, safe_calloc_aligned(deviceList[deviceIter].drive_info.deviceBlockSize, sizeof(uint8_t),
+                uint8_t*, safe_calloc_aligned(get_Device_BlockSize(&deviceList[deviceIter]), sizeof(uint8_t),
                                               deviceList[deviceIter].os_info.minimumAlignment));
             if (!displaySector)
             {
@@ -1426,17 +1426,17 @@ int main(int argc, char* argv[])
             }
             if (USE_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_MaxLba(&deviceList[deviceIter]);
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
             }
             if (SUCCESS == read_LBA(&deviceList[deviceIter], DISPLAY_LBA_THE_LBA, false, displaySector,
-                                    deviceList[deviceIter].drive_info.deviceBlockSize))
+                                    get_Device_BlockSize(&deviceList[deviceIter])))
             {
                 printf("\nContents of LBA %" PRIu64 ":\n", DISPLAY_LBA_THE_LBA);
-                print_Data_Buffer(displaySector, deviceList[deviceIter].drive_info.deviceBlockSize, true);
+                print_Data_Buffer(displaySector, get_Device_BlockSize(&deviceList[deviceIter]), true);
             }
             else
             {
@@ -1561,6 +1561,7 @@ int main(int argc, char* argv[])
                         }
                         exitCode = UTIL_EXIT_OPERATION_FAILURE;
                     }
+                    safe_free_physical_element(&elementList);
                 }
                 else
                 {
@@ -1611,7 +1612,7 @@ int main(int argc, char* argv[])
                 if (PATTERN_FLAG)
                 {
                     formatUnitParameters.pattern       = PATTERN_BUFFER;
-                    formatUnitParameters.patternLength = deviceList[deviceIter].drive_info.deviceBlockSize;
+                    formatUnitParameters.patternLength = get_Device_BlockSize(&deviceList[deviceIter]);
                 }
                 if (formatUnitParameters.disablePrimaryList || formatUnitParameters.disableCertification ||
                     formatUnitParameters.stopOnListError || PATTERN_FLAG)
@@ -1657,7 +1658,7 @@ int main(int argc, char* argv[])
                             print_str("Format Unit was started Successfully!\n");
                             printf("Use --%s format to check for progress.\n", PROGRESS_LONG_OPT_STRING);
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -1772,7 +1773,7 @@ int main(int argc, char* argv[])
                     if (VERBOSITY_QUIET < toolVerbosity)
                     {
                         printf("Successfully set sector size to %" PRIu32 "\n", SET_SECTOR_SIZE_SIZE);
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -1802,7 +1803,7 @@ int main(int argc, char* argv[])
                     if (VERBOSITY_QUIET < toolVerbosity)
                     {
                         print_str("Setting sector size not supported on this device\n");
-                        if (deviceList[deviceIter].drive_info.drive_type == SCSI_DRIVE)
+                        if (get_Device_DriveType(&deviceList[deviceIter]) == SCSI_DRIVE)
                         {
                             print_str("For SCSI Drives, try a format unit operation\n");
                         }
@@ -1823,7 +1824,7 @@ int main(int argc, char* argv[])
                     {
                         print_str("Failed to set sector size!\n");
                     }
-                    if (deviceList[deviceIter].drive_info.drive_type == SCSI_DRIVE)
+                    if (get_Device_DriveType(&deviceList[deviceIter]) == SCSI_DRIVE)
                     {
                         if (VERBOSITY_QUIET < toolVerbosity)
                         {
@@ -1927,7 +1928,7 @@ int main(int argc, char* argv[])
                                            PROGRESS_LONG_OPT_STRING, SHOW_PHYSICAL_ELEMENT_STATUS_LONG_OPT_STRING);
                                 }
                             }
-                            if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                            if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                             {
                                 print_str("NOTE: This command may have affected more than 1 logical unit\n");
                             }
@@ -2007,7 +2008,7 @@ int main(int argc, char* argv[])
                                 printf("Use \"--%s repop\" or \"--%s\" to check progress.\n", PROGRESS_LONG_OPT_STRING,
                                        SHOW_PHYSICAL_ELEMENT_STATUS_LONG_OPT_STRING);
                             }
-                            if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                            if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                             {
                                 print_str("NOTE: This command may have affected more than 1 logical unit\n");
                             }
@@ -2215,7 +2216,8 @@ int main(int argc, char* argv[])
                 {
                     print_str("Error occurred while converting number of descriptors to size_t.\n");
                     exitCode = UTIL_EXIT_NOT_ENOUGH_RESOURCES;
-                    break;
+                    close_Device(&deviceList[deviceIter]);
+                    continue;
                 }
                 ptrLbaStatusDescriptor descriptorList = M_REINTERPRET_CAST(
                     ptrLbaStatusDescriptor, safe_calloc(descriptorCountAsSizet, sizeof(lbaStatusDescriptor)));
@@ -2284,7 +2286,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Getting NVM Format Progress.\n");
                 }
-                result = show_Format_Unit_Progress(&deviceList[deviceIter]);
+                result = show_NVM_Format_Progress(&deviceList[deviceIter]);
             }
             else if (strcmp(progressTest, "DEPOP") == 0 || strcmp(progressTest, "REPOP") == 0)
             {
@@ -2304,6 +2306,7 @@ int main(int argc, char* argv[])
             switch (result)
             {
             case UNKNOWN:
+                exitCode = UTIL_EXIT_ERROR_IN_COMMAND_LINE;
                 break;
             case SUCCESS:
                 break;

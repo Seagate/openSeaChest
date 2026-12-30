@@ -802,7 +802,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -810,6 +810,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -817,30 +818,32 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -848,32 +851,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -884,7 +889,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -893,7 +898,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -902,7 +907,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -911,12 +916,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -925,7 +925,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -934,10 +934,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -955,7 +955,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1013,7 +1013,7 @@ int main(int argc, char* argv[])
             show_Test_Unit_Ready_Status(&deviceList[deviceIter]);
         }
 
-        if (deviceList[deviceIter].drive_info.zonedType == ZONED_TYPE_NOT_ZONED)
+        if (get_Device_Zoned_Type(&deviceList[deviceIter]) == ZONED_TYPE_NOT_ZONED)
         {
             if (toolVerbosity > VERBOSITY_QUIET)
             {
