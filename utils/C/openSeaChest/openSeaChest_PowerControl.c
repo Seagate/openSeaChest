@@ -267,7 +267,7 @@ int main(int argc, char* argv[])
                     print_Error_In_Cmd_Line_Args(TRANSITION_POWER_STATE_LONG_OPT_STRING, optarg);
                     exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
                 }
-                if (TRANSITION_POWER_STATE_TO < 0 || TRANSITION_POWER_STATE_TO > UINT8_MAX)
+                if (TRANSITION_POWER_STATE_TO < 0 || TRANSITION_POWER_STATE_TO > M_STATIC_CAST(int32_t, UINT8_MAX))
                 {
                     print_Error_In_Cmd_Line_Args(TRANSITION_POWER_STATE_LONG_OPT_STRING, optarg);
                     exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
