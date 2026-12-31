@@ -20,9 +20,50 @@ v26.12.0  11-Dec-2026  Added new options to configure the Seagate HDD performanc
                        The default transfer size is now determined across the library while taking
                        known device, adapter, and OS limits into account. This improves throughput on
                        many USB adapters.
-                       The USB idle power workaround keeps the link active during long-running operations
-                       such as sanitize or DST, significantly improving their completion success rate.
-                       Further support for these operations will be added in future updates.
+                       The USB idle power workaround keeps the link active during long-running
+                       operations such as sanitize or DST, significantly improving their completion
+                       success rate. USB auto suspend is now also disabled for the duration of the
+                       operation (Windows only).
+                       Numerous bug fixes were made across the underlying libraries,
+                       including command line parsing, bounds and overflow checks, memory
+                       leak fixes, and improved error handling and exit codes.
+                       Fixed NVMe drive info JSON output reporting the NGUID instead of the
+                       FGUID.
+                       Fixed a possible divide by zero, duplicated device list cleanup, LBA
+                       alignment handling, and IDE removable media detection in the
+                       transport layer.
+                       Added improved bounds checking when parsing SCSI sense data and mode
+                       sense/select data.
+                       Fixed the byte order of the WWN translation for SCSI devices using
+                       the software SAT layer (Windows and FreeBSD, and the NetBSD/OpenBSD
+                       native ATA passthrough interface).
+                       Reworked the Windows overlapped IO handling for improved reliability
+                       and performance.
+                       Fixed possible memory leaks in the secure file operations, Windows
+                       version detection, and physical element list operations.
+                       Fixed rounding in the Fahrenheit to Celsius temperature conversion.
+                       The future date and time calculation now produces more accurate
+                       results in edge cases; previous results were not significantly off.
+                       Fixed pattern copying when the pattern buffer size was not exactly a
+                       multiple of the block size, and a possible crash when reading a
+                       pattern from file with malformed command line input.
+                       Devices skipped by the device filter options (model, firmware,
+                       Seagate only, etc.) are now properly closed and counted.
+                       Added --setARRE and --setAWRE options to configure the Automatic
+                       Read Reallocation Enabled and Automatic Write Reallocation Enabled
+                       modes.
+                       Fixed an off by one error when setting the HPA, AMAC, or DCO
+                       capacity limit.
+                       Fixed the sector count output for write read verify modes 2 and 3.
+                       Fixed an internal word to dword conversion that could produce
+                       incorrect output values for write read verify modes 2 and 3. All
+                       other call sites were audited and were not affected.
+                       Fixed the SCT Error Recovery Control write timer option sending a
+                       zero value; it was incorrectly using the read timer variable.
+                       Fixed the DCO feature option selecting the wrong token (TCQ).
+                       The SCSI mode page options now report an error when the page,
+                       subpage, or MPC input is invalid, instead of silently ignoring the
+                       extra input.
 v26.03.2  13-May-2026  Fix for 32bit platforms for reading SCSI defect list. Previous fixes covered 64bit
                        systems, but did not fully resolve 32bit platform issues.
                        Added additional bounds checks for SAS firmware download capability detection,
