@@ -1200,7 +1200,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1208,6 +1208,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1215,30 +1216,32 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1246,32 +1249,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1282,7 +1287,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -1291,7 +1296,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -1300,7 +1305,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -1309,12 +1314,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -1323,7 +1323,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -1332,10 +1332,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1353,7 +1353,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1480,11 +1480,11 @@ int main(int argc, char* argv[])
             }
             if (USE_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_MaxLba(&deviceList[deviceIter]);
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
             }
             if (SUCCESS == read_LBA(&deviceList[deviceIter], DISPLAY_LBA_THE_LBA, false, displaySector,
                                     deviceList[deviceIter].drive_info.deviceBlockSize))
@@ -1509,7 +1509,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Successfully sent command to spin down device. Please wait 15 seconds for it to finish "
                               "spinning down.\n");
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -1721,6 +1721,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Unknown Error occurred while trying to start DST\n");
                 }
+                exitCode = UTIL_EXIT_OPERATION_FAILURE;
                 break;
             case SUCCESS:
                 if (VERBOSITY_QUIET < toolVerbosity)
@@ -1816,7 +1817,7 @@ int main(int argc, char* argv[])
                                     printf("Firmware download complete. Reboot or run the --%s command to finish "
                                            "installing the firmware.\n",
                                            ACTIVATE_DEFERRED_FW_LONG_OPT_STRING);
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -1828,8 +1829,8 @@ int main(int argc, char* argv[])
                                 if (VERBOSITY_QUIET < toolVerbosity)
                                 {
                                     printf("New firmware version is %s\n",
-                                           deviceList[deviceIter].drive_info.product_revision);
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                           return_Device_Product_Revision(&deviceList[deviceIter]));
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -1957,9 +1958,9 @@ int main(int argc, char* argv[])
                         else
                         {
                             fill_Drive_Info_Data(&deviceList[deviceIter]);
-                            printf("New firmware version is %s\n", deviceList[deviceIter].drive_info.product_revision);
+                            printf("New firmware version is %s\n", return_Device_Product_Revision(&deviceList[deviceIter]));
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2001,7 +2002,7 @@ int main(int argc, char* argv[])
                 {
                     print_str(
                         "Successfully set the PHY speed. Please power cycle the device to complete this change.\n");
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2068,7 +2069,7 @@ int main(int argc, char* argv[])
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     print_str("Successfully changed ready LED behavior!\n");
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2118,7 +2119,7 @@ int main(int argc, char* argv[])
                     {
                         print_str("Write cache successfully disabled!\n");
                     }
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2182,7 +2183,7 @@ int main(int argc, char* argv[])
                     {
                         print_str("Read look-ahead successfully disabled!\n");
                     }
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2245,7 +2246,7 @@ int main(int argc, char* argv[])
                     {
                         print_str("Performance mode successfully disabled!\n");
                     }
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2307,7 +2308,7 @@ int main(int argc, char* argv[])
                     {
                         print_str("Thermal throttle successfully disabled!\n");
                     }
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2347,7 +2348,7 @@ int main(int argc, char* argv[])
         {
             // this means we are performing a TRIM/UNMAP operation, then setting the maxlba. Since we've already set the
             // trim start location, time to set the range
-            TRIM_UNMAP_RANGE_FLAG = deviceList[deviceIter].drive_info.deviceMaxLba - TRIM_UNMAP_START_FLAG;
+            TRIM_UNMAP_RANGE_FLAG = return_Device_MaxLba(&deviceList[deviceIter]) - TRIM_UNMAP_START_FLAG;
             RUN_TRIM_UNMAP_FLAG   = true;
         }
 
@@ -2357,7 +2358,7 @@ int main(int argc, char* argv[])
             uint64_t localRange    = TRIM_UNMAP_RANGE_FLAG;
             if (USE_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -2365,7 +2366,7 @@ int main(int argc, char* argv[])
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                localStartLBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -2373,14 +2374,14 @@ int main(int argc, char* argv[])
             }
             if (localStartLBA != UINT64_MAX)
             {
-                if (localStartLBA > deviceList[deviceIter].drive_info.deviceMaxLba)
+                if (localStartLBA > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                    localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 }
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG == UINT64_MAX ||
-                    (localStartLBA + localRange) > deviceList[deviceIter].drive_info.deviceMaxLba)
+                    (localStartLBA + localRange) > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localRange = deviceList[deviceIter].drive_info.deviceMaxLba - localStartLBA + 1;
+                    localRange = return_Device_MaxLba(&deviceList[deviceIter]) - localStartLBA + 1;
                 }
                 if (POSSIBLE_DATA_ERASE_FLAG || DATA_ERASE_FLAG)
                 {
@@ -2448,7 +2449,7 @@ int main(int argc, char* argv[])
                     uint64_t      localRange    = OVERWRITE_RANGE_FLAG;
                     if (USE_MAX_LBA)
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                        localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                         if (OVERWRITE_RANGE_FLAG == 0 || OVERWRITE_RANGE_FLAG > 1)
                         {
                             localRange = 1;
@@ -2456,21 +2457,21 @@ int main(int argc, char* argv[])
                     }
                     else if (USE_CHILD_MAX_LBA)
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                        localStartLBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
                         if (OVERWRITE_RANGE_FLAG == 0 || OVERWRITE_RANGE_FLAG > 1)
                         {
                             localRange = 1;
                         }
                     }
-                    if (localStartLBA > deviceList[deviceIter].drive_info.deviceMaxLba)
+                    if (localStartLBA > return_Device_MaxLba(&deviceList[deviceIter]))
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                        localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                     }
                     // range based overwrite
-                    if ((localStartLBA + localRange) > deviceList[deviceIter].drive_info.deviceMaxLba ||
+                    if ((localStartLBA + localRange) > return_Device_MaxLba(&deviceList[deviceIter]) ||
                         localRange == UINT64_MAX || localRange == 0)
                     {
-                        localRange = deviceList[deviceIter].drive_info.deviceMaxLba - localStartLBA + 1;
+                        localRange = return_Device_MaxLba(&deviceList[deviceIter]) - localStartLBA + 1;
                     }
                     overwriteRet = erase_Range(&deviceList[deviceIter], localStartLBA, localStartLBA + localRange,
                                                M_NULLPTR, 0, HIDE_LBA_COUNTER);
@@ -2562,10 +2563,6 @@ int main(int argc, char* argv[])
                 printf("Setting MaxLBA to %" PRIu64 "\n", SET_MAX_LBA_VALUE);
             }
             bool scsiAtaInSync = false;
-            if (VERBOSITY_QUIET < toolVerbosity)
-            {
-                printf("Setting MaxLBA to %" PRIu64 "\n", SET_MAX_LBA_VALUE);
-            }
             switch (set_Max_LBA_2(&deviceList[deviceIter], SET_MAX_LBA_VALUE, false, CHANGE_ID_STRING_FLAG))
             {
             case SUCCESS:

@@ -867,8 +867,12 @@ int main(int argc, char* argv[])
                 }
                 else
                 {
-                    char* colonLocation = strstr(optarg, ":") +
-                                          1; // adding 1 to offset just beyond the colon for parsing the remaining data
+                    char* colonLocation = strstr(optarg, ":");
+                    if (colonLocation == M_NULLPTR)
+                    {
+                        exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
+                    }
+                    colonLocation += 1;
                     if (colonLocation && strncmp("file:", optarg, 5) == 0)
                     {
                         fileExt         allowedExt[] = FILE_EXT_LIST_DECL({".bin", false}, {".BIN", false});
@@ -880,7 +884,8 @@ int main(int argc, char* argv[])
                             {
                                 if (SEC_FILE_SUCCESS != secure_Read_File(fileinfo, PATTERN_BUFFER,
                                                                          PATTERN_BUFFER_LENGTH, sizeof(uint8_t),
-                                                                         fileinfo->fileSize, M_NULLPTR))
+                                                                         M_Min(PATTERN_BUFFER_LENGTH, fileinfo->fileSize),
+                                                                         M_NULLPTR))
                                 {
                                     printf("Unable to read contents of the file \"%s\" for the pattern.\n",
                                            fileinfo->filename);
@@ -1729,7 +1734,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1737,6 +1742,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1744,30 +1750,32 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1775,32 +1783,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1811,7 +1821,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -1820,7 +1830,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -1829,7 +1839,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -1838,12 +1848,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -1852,7 +1857,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -1861,10 +1866,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1882,7 +1887,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1959,7 +1964,7 @@ int main(int argc, char* argv[])
         if (DISPLAY_LBA_FLAG)
         {
             uint8_t* displaySector = M_REINTERPRET_CAST(
-                uint8_t*, safe_calloc_aligned(deviceList[deviceIter].drive_info.deviceBlockSize, sizeof(uint8_t),
+                uint8_t*, safe_calloc_aligned(get_Device_BlockSize(&deviceList[deviceIter]), sizeof(uint8_t),
                                               deviceList[deviceIter].os_info.minimumAlignment));
             if (!displaySector)
             {
@@ -1968,17 +1973,17 @@ int main(int argc, char* argv[])
             }
             if (USE_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_MaxLba(&deviceList[deviceIter]);
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                DISPLAY_LBA_THE_LBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                DISPLAY_LBA_THE_LBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
             }
             if (SUCCESS == read_LBA(&deviceList[deviceIter], DISPLAY_LBA_THE_LBA, false, displaySector,
-                                    deviceList[deviceIter].drive_info.deviceBlockSize))
+                                    get_Device_BlockSize(&deviceList[deviceIter])))
             {
                 printf("\nContents of LBA %" PRIu64 ":\n", DISPLAY_LBA_THE_LBA);
-                print_Data_Buffer(displaySector, deviceList[deviceIter].drive_info.deviceBlockSize, false);
+                print_Data_Buffer(displaySector, get_Device_BlockSize(&deviceList[deviceIter]), false);
             }
             else
             {
@@ -2098,7 +2103,7 @@ int main(int argc, char* argv[])
                             foundQuickestErase    = true;
                             RUN_WRITE_SAME_FLAG   = true;
                             WRITE_SAME_START_FLAG = 0;
-                            WRITE_SAME_RANGE_FLAG = deviceList[deviceIter].drive_info.deviceMaxLba;
+                            WRITE_SAME_RANGE_FLAG = return_Device_MaxLba(&deviceList[deviceIter]);
                         }
 
                         break;
@@ -2109,7 +2114,7 @@ int main(int argc, char* argv[])
                             foundQuickestErase   = true;
                             RUN_OVERWRITE_FLAG   = true;
                             OVERWRITE_START_FLAG = 0;
-                            OVERWRITE_RANGE_FLAG = deviceList[deviceIter].drive_info.deviceMaxLba;
+                            OVERWRITE_RANGE_FLAG = return_Device_MaxLba(&deviceList[deviceIter]);
                         }
 
                         break;
@@ -2277,8 +2282,10 @@ int main(int argc, char* argv[])
             }
             if (DATA_ERASE_FLAG)
             {
+                bool dorevertSP = true;
                 writeAfterErase writeReq;
-                safe_memset(&writeReq, sizeof(writeAfterErase), 0, sizeof(writeAfterErase));
+                M_INITIALIZE_STRUCTURE(&writeReq, sizeof(writeAfterErase));
+                is_Write_After_Erase_Required(&deviceList[deviceIter], &writeReq);
                 if (safe_strlen(TCG_PSID_FLAG) == 0)
                 {
                     if (VERBOSITY_QUIET < toolVerbosity)
@@ -2286,7 +2293,8 @@ int main(int argc, char* argv[])
                         printf("\tPSID missing. Please use --%s to provide it. PSID must be 32 characters long.\n",
                                TCG_PSID_LONG_OPT_STRING);
                     }
-                    return UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                    exitCode = UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                    dorevertSP = false;
                 }
                 else if (safe_strlen(TCG_PSID_FLAG) < 32)
                 {
@@ -2294,15 +2302,22 @@ int main(int argc, char* argv[])
                     {
                         print_str("\tPSID too short. PSID must be 32 characters long.\n");
                     }
-                    return UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                    exitCode = UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                    dorevertSP = false;
                 }
-                switch (revert_SP(&deviceList[deviceIter], TCG_PSID_FLAG))
+                else
+                {
+                    dorevertSP = true;
+                }
+                if (dorevertSP)
+                {
+                    switch (revert_SP(&deviceList[deviceIter], TCG_PSID_FLAG))
                 {
                 case SUCCESS:
                     if (VERBOSITY_QUIET < toolVerbosity)
                     {
                         print_str("RevertSP Successful!\n");
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2319,7 +2334,6 @@ int main(int argc, char* argv[])
                         eraseCompleted = false; // turn this off otherwise the function to update file systems outputs
                                                 // errors to the screen since it tries to read the device.
                     }
-                    eraseCompleted = true;
                     break;
                 case NOT_SUPPORTED:
                     if (VERBOSITY_QUIET < toolVerbosity)
@@ -2346,6 +2360,7 @@ int main(int argc, char* argv[])
                     exitCode = UTIL_EXIT_OPERATION_FAILURE;
                     break;
                 }
+                }
             }
             else
             {
@@ -2354,8 +2369,9 @@ int main(int argc, char* argv[])
                     print_str("\n");
                     printf("You must add the flag:\n\"%s\" \n", DATA_ERASE_ACCEPT_STRING);
                     print_str("to the command line arguments to run a revertSP.\n\n");
-                    printf("e.g.: %s -d %s --%s PUTTHIRTYTWOCHARACTERPSIDHERE --confirm %s\n\n", util_name,
-                           deviceHandleExample, TCG_REVERT_SP_LONG_OPT_STRING, DATA_ERASE_ACCEPT_STRING);
+                    printf("e.g.: %s -d %s --%s --%s PUTTHIRTYTWOCHARACTERPSIDHERE --confirm %s\n\n", util_name,
+                           deviceHandleExample, TCG_REVERT_SP_LONG_OPT_STRING, TCG_PSID_LONG_OPT_STRING,
+                           DATA_ERASE_ACCEPT_STRING);
                 }
             }
         }
@@ -2367,10 +2383,12 @@ int main(int argc, char* argv[])
             }
             if (DATA_ERASE_FLAG)
             {
+                bool dorevert = true;
                 writeAfterErase  writeReq;
                 eRevertAuthority authority     = REVERT_AUTHORITY_MSID;
                 char*            passwordToUse = M_NULLPTR;
-                safe_memset(&writeReq, sizeof(writeAfterErase), 0, sizeof(writeAfterErase));
+                M_INITIALIZE_STRUCTURE(&writeReq, sizeof(writeAfterErase));
+                is_Write_After_Erase_Required(&deviceList[deviceIter], &writeReq);
                 if (safe_strlen(TCG_PSID_FLAG) || safe_strlen(TCG_SID_FLAG))
                 {
                     // user is providing SID or PSID to use.
@@ -2380,7 +2398,8 @@ int main(int argc, char* argv[])
                         {
                             print_str("\tPSID too short. PSID must be 32 characters long.\n");
                         }
-                        return UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                        exitCode =  UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                        dorevert = false;
                     }
                     else if (safe_strlen(TCG_PSID_FLAG) == 32)
                     {
@@ -2394,71 +2413,75 @@ int main(int argc, char* argv[])
                     }
                     else
                     {
-                        return UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                        exitCode =  UTIL_EXIT_ERROR_IN_COMMAND_LINE;
+                        dorevert = false;
                     }
                 }
-                bool didEraseHappen = false;
-                switch (revert(&deviceList[deviceIter], authority, passwordToUse,
+                if (dorevert)
+                    {
+                    bool didEraseHappen = false;
+                    switch (revert(&deviceList[deviceIter], authority, passwordToUse,
                                &didEraseHappen)) // Only supporting revert on adminSP at this time.
-                {
-                case SUCCESS:
-                    if (VERBOSITY_QUIET < toolVerbosity)
-                    {
-                        print_str("Revert Successful!\n");
-                        if (!didEraseHappen)
-                        {
-                            print_str(
-                                "\tNOTE: Because the lockingSP was not activated, the user data may not have been "
-                                "erased.\n");
-                            print_str(
-                                "\t      Run a cryptographic erase, such as Sanitize cryptoerase to ensure data was "
-                                "completely erased.\n\n");
-                        }
-                        if (writeReq.cryptoErase > WAEREQ_READ_COMPLETES_GOOD_STATUS)
-                        {
-                            print_str("ADVISORY: This device requires a write to all LBAs after a crypto erase!\n");
-                            print_str("          Attempting to read any LBA will result in a failure until it\n");
-                            print_str("          has been written with new data!\n\n");
-                        }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
-                        {
-                            print_str("NOTE: This command may have affected more than 1 logical unit\n");
-                        }
-                    }
-                    if (didEraseHappen)
-                    {
-                        eraseCompleted = true;
-                    }
-                    if (writeReq.cryptoErase > WAEREQ_READ_COMPLETES_GOOD_STATUS)
-                    {
-                        eraseCompleted = false; // turn this off otherwise the function to update file systems outputs
-                                                // errors to the screen since it tries to read the device.
-                    }
-                    break;
-                case NOT_SUPPORTED:
-                    if (VERBOSITY_QUIET < toolVerbosity)
-                    {
-                        print_str("Revert is not supported on this device.\n");
-                    }
-                    exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
-                    break;
-                default:
-                    if (VERBOSITY_QUIET < toolVerbosity)
-                    {
-                        print_str("Revert Failure!\n");
-                        print_str(
-                            "\tThis may fail for a few reasons. Please double check the PSID/SID that was provided.\n");
-                        print_str(
-                            "\tOn Seagate drives, PSIDs are 32 digits long, all uppercase, and uses zeros and ones\n");
-                        print_str("\tbut do NOT use O's and I's.\n");
-                        print_str(
-                            "\tAdditionally, it is possible to exhaust the number of attempts the device allows.\n");
-                        print_str(
-                            "\tSeagate drives have this set to 5 attempts. Once this is exhausted, a full power\n");
-                        print_str("\tcycle of the device is required before you can try again.\n");
-                    }
-                    exitCode = UTIL_EXIT_OPERATION_FAILURE;
-                    break;
+	                {
+	                case SUCCESS:
+	                    if (VERBOSITY_QUIET < toolVerbosity)
+	                    {
+	                        print_str("Revert Successful!\n");
+	                        if (!didEraseHappen)
+	                        {
+	                            print_str(
+	                                "\tNOTE: Because the lockingSP was not activated, the user data may not have been "
+	                                "erased.\n");
+	                            print_str(
+	                                "\t      Run a cryptographic erase, such as Sanitize cryptoerase to ensure data was "
+	                                "completely erased.\n\n");
+	                        }
+	                        if (writeReq.cryptoErase > WAEREQ_READ_COMPLETES_GOOD_STATUS)
+	                        {
+	                            print_str("ADVISORY: This device requires a write to all LBAs after a crypto erase!\n");
+	                            print_str("          Attempting to read any LBA will result in a failure until it\n");
+	                            print_str("          has been written with new data!\n\n");
+	                        }
+	                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
+	                        {
+	                            print_str("NOTE: This command may have affected more than 1 logical unit\n");
+	                        }
+	                    }
+	                    if (didEraseHappen)
+	                    {
+	                        eraseCompleted = true;
+	                    }
+	                    if (writeReq.cryptoErase > WAEREQ_READ_COMPLETES_GOOD_STATUS)
+	                    {
+	                        eraseCompleted = false; // turn this off otherwise the function to update file systems outputs
+	                                                // errors to the screen since it tries to read the device.
+	                    }
+	                    break;
+	                case NOT_SUPPORTED:
+	                    if (VERBOSITY_QUIET < toolVerbosity)
+	                    {
+	                        print_str("Revert is not supported on this device.\n");
+	                    }
+	                    exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
+	                    break;
+	                default:
+	                    if (VERBOSITY_QUIET < toolVerbosity)
+	                    {
+	                        print_str("Revert Failure!\n");
+	                        print_str(
+	                            "\tThis may fail for a few reasons. Please double check the PSID/SID that was provided.\n");
+	                        print_str(
+	                            "\tOn Seagate drives, PSIDs are 32 digits long, all uppercase, and uses zeros and ones\n");
+	                        print_str("\tbut do NOT use O's and I's.\n");
+	                        print_str(
+	                            "\tAdditionally, it is possible to exhaust the number of attempts the device allows.\n");
+	                        print_str(
+	                            "\tSeagate drives have this set to 5 attempts. Once this is exhausted, a full power\n");
+	                        print_str("\tcycle of the device is required before you can try again.\n");
+	                    }
+	                    exitCode = UTIL_EXIT_OPERATION_FAILURE;
+	                    break;
+	                }
                 }
             }
             else
@@ -2647,7 +2670,7 @@ int main(int argc, char* argv[])
                     }
                     if (sanitizeOptions.writeAfterBlockErase >= WAEREQ_MEDIUM_ERROR_OTHER_ASC)
                     {
-                        if (sanitizeOptions.writeAfterCryptoErase == WAEREQ_PI_FORMATTED_MAY_REQUIRE_OVERWRITE)
+                        if (sanitizeOptions.writeAfterBlockErase == WAEREQ_PI_FORMATTED_MAY_REQUIRE_OVERWRITE)
                         {
                             print_str("\t\t\tWrite after block erase may be required due to PI formatting! Reads may "
                                       "return an error until written!\n");
@@ -2725,7 +2748,6 @@ int main(int argc, char* argv[])
             }
             if (DATA_ERASE_FLAG)
             {
-                bool                     sanitizeCommandRun = false;
                 sanitizeOperationOptions sanitizeOp;
                 M_INITIALIZE_STRUCTURE(&sanitizeOp, sizeof(sanitizeOperationOptions));
                 sanitizeOp.version                                     = SANITIZE_OPERATION_OPTIONS_VERSION;
@@ -2793,7 +2815,7 @@ int main(int argc, char* argv[])
                     {
                         if (writeReq.blockErase == WAEREQ_PI_FORMATTED_MAY_REQUIRE_OVERWRITE)
                         {
-                            print_str("ADVISORY: This device may require a write to all LBAs after a crypto erase!\n");
+                            print_str("ADVISORY: This device may require a write to all LBAs after a block erase!\n");
                             print_str(
                                 "          PI bytes may be invalid and reading them results in logical block guard\n");
                             print_str(
@@ -2810,7 +2832,7 @@ int main(int argc, char* argv[])
                     }
                     if (SANITIZE_RUN_CRYPTO_ERASE && writeReq.cryptoErase > WAEREQ_READ_COMPLETES_GOOD_STATUS)
                     {
-                        if (writeReq.blockErase == WAEREQ_PI_FORMATTED_MAY_REQUIRE_OVERWRITE)
+                        if (writeReq.cryptoErase == WAEREQ_PI_FORMATTED_MAY_REQUIRE_OVERWRITE)
                         {
                             print_str("ADVISORY: This device may require a write to all LBAs after a crypto erase!\n");
                             print_str("          PI bytes may be scrambled and reading them results in logical block "
@@ -2843,7 +2865,7 @@ int main(int argc, char* argv[])
                                    PROGRESS_LONG_OPT_STRING);
                             print_str("to check for progress.\n");
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2860,7 +2882,7 @@ int main(int argc, char* argv[])
                             print_str("          has been written with new data!\n\n");
                         }
                     }
-                    if (sanitizeCommandRun && POLL_FLAG)
+                    if (POLL_FLAG)
                     {
                         eraseCompleted = true;
                         if ((SANITIZE_RUN_BLOCK_ERASE && writeReq.blockErase > WAEREQ_READ_COMPLETES_GOOD_STATUS) ||
@@ -2988,7 +3010,7 @@ int main(int argc, char* argv[])
                 if (PATTERN_FLAG)
                 {
                     formatUnitParameters.pattern       = PATTERN_BUFFER;
-                    formatUnitParameters.patternLength = deviceList[deviceIter].drive_info.deviceBlockSize;
+                    formatUnitParameters.patternLength = get_Device_BlockSize(&deviceList[deviceIter]);
                     formatUnitParameters.defaultFormat = false; // This is true unless we need to write a pattern!!
                 }
                 formatUnitParameters.securityInitialize = false;
@@ -3018,7 +3040,7 @@ int main(int argc, char* argv[])
                             print_str("Format Unit was started Successfully!\n");
                             printf("Use --%s format to check for progress.\n", PROGRESS_LONG_OPT_STRING);
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -3308,7 +3330,7 @@ int main(int argc, char* argv[])
             uint64_t localRange    = WRITE_SAME_RANGE_FLAG;
             if (USE_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 if (WRITE_SAME_RANGE_FLAG == 0 || WRITE_SAME_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -3316,7 +3338,7 @@ int main(int argc, char* argv[])
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                localStartLBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
                 if (WRITE_SAME_RANGE_FLAG == 0 || WRITE_SAME_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -3324,14 +3346,14 @@ int main(int argc, char* argv[])
             }
             if (localStartLBA != UINT64_MAX)
             {
-                if (localStartLBA > deviceList[deviceIter].drive_info.deviceMaxLba)
+                if (localStartLBA > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                    localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 }
                 if (WRITE_SAME_RANGE_FLAG == 0 || WRITE_SAME_RANGE_FLAG == UINT64_MAX ||
-                    (localStartLBA + localRange) > deviceList[deviceIter].drive_info.deviceMaxLba)
+                    (localStartLBA + localRange) > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localRange = deviceList[deviceIter].drive_info.deviceMaxLba - localStartLBA + 1;
+                    localRange = return_Device_MaxLba(&deviceList[deviceIter]) - localStartLBA + 1;
                 }
                 if (DATA_ERASE_FLAG)
                 {
@@ -3350,7 +3372,7 @@ int main(int argc, char* argv[])
                     if (PATTERN_FLAG)
                     {
                         writeSameRet = writesame(&deviceList[deviceIter], localStartLBA, localRange, true,
-                                                 PATTERN_BUFFER, deviceList[deviceIter].drive_info.deviceBlockSize);
+                                                 PATTERN_BUFFER, get_Device_BlockSize(&deviceList[deviceIter]));
                     }
                     else
                     {
@@ -3416,7 +3438,7 @@ int main(int argc, char* argv[])
             uint64_t localRange    = TRIM_UNMAP_RANGE_FLAG;
             if (USE_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -3424,7 +3446,7 @@ int main(int argc, char* argv[])
             }
             else if (USE_CHILD_MAX_LBA)
             {
-                localStartLBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                localStartLBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG > 1)
                 {
                     localRange = 1;
@@ -3432,14 +3454,14 @@ int main(int argc, char* argv[])
             }
             if (localStartLBA != UINT64_MAX)
             {
-                if (localStartLBA > deviceList[deviceIter].drive_info.deviceMaxLba)
+                if (localStartLBA > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                    localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                 }
                 if (TRIM_UNMAP_RANGE_FLAG == 0 || TRIM_UNMAP_RANGE_FLAG == UINT64_MAX ||
-                    (localStartLBA + localRange) > deviceList[deviceIter].drive_info.deviceMaxLba)
+                    (localStartLBA + localRange) > return_Device_MaxLba(&deviceList[deviceIter]))
                 {
-                    localRange = deviceList[deviceIter].drive_info.deviceMaxLba - localStartLBA + 1;
+                    localRange = return_Device_MaxLba(&deviceList[deviceIter]) - localStartLBA + 1;
                 }
                 if (POSSIBLE_DATA_ERASE_FLAG || DATA_ERASE_FLAG)
                 {
@@ -3508,7 +3530,7 @@ int main(int argc, char* argv[])
                     uint64_t      localRange    = OVERWRITE_RANGE_FLAG;
                     if (USE_MAX_LBA)
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                        localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                         if (OVERWRITE_RANGE_FLAG == 0 || OVERWRITE_RANGE_FLAG > 1)
                         {
                             localRange = 1;
@@ -3516,26 +3538,26 @@ int main(int argc, char* argv[])
                     }
                     else if (USE_CHILD_MAX_LBA)
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.bridge_info.childDeviceMaxLba;
+                        localStartLBA = return_Device_Child_MaxLba(&deviceList[deviceIter]);
                         if (OVERWRITE_RANGE_FLAG == 0 || OVERWRITE_RANGE_FLAG > 1)
                         {
                             localRange = 1;
                         }
                     }
-                    if (localStartLBA > deviceList[deviceIter].drive_info.deviceMaxLba)
+                    if (localStartLBA > return_Device_MaxLba(&deviceList[deviceIter]))
                     {
-                        localStartLBA = deviceList[deviceIter].drive_info.deviceMaxLba;
+                        localStartLBA = return_Device_MaxLba(&deviceList[deviceIter]);
                     }
                     // range based overwrite
-                    if ((localStartLBA + localRange) > deviceList[deviceIter].drive_info.deviceMaxLba ||
+                    if ((localStartLBA + localRange) > return_Device_MaxLba(&deviceList[deviceIter]) ||
                         localRange == UINT64_MAX || localRange == 0)
                     {
-                        localRange = deviceList[deviceIter].drive_info.deviceMaxLba - localStartLBA + 1;
+                        localRange = return_Device_MaxLba(&deviceList[deviceIter]) - localStartLBA + 1;
                     }
                     if (PATTERN_FLAG)
                     {
                         overwriteRet = erase_Range(&deviceList[deviceIter], localStartLBA, localStartLBA + localRange,
-                                                   PATTERN_BUFFER, deviceList[deviceIter].drive_info.deviceBlockSize,
+                                                   PATTERN_BUFFER, get_Device_BlockSize(&deviceList[deviceIter]),
                                                    HIDE_LBA_COUNTER);
                     }
                     else
@@ -3546,7 +3568,6 @@ int main(int argc, char* argv[])
                     switch (overwriteRet)
                     {
                     case SUCCESS:
-                        exitCode = 0;
                         if (VERBOSITY_QUIET < toolVerbosity)
                         {
                             printf("Successfully overwrote LBAs %" PRIu64 " to %" PRIu64 "\n", localStartLBA,
@@ -3579,7 +3600,7 @@ int main(int argc, char* argv[])
                         if (PATTERN_FLAG)
                         {
                             overwriteRet = erase_Time(&deviceList[deviceIter], OVERWRITE_START_FLAG, overwriteSeconds,
-                                                      PATTERN_BUFFER, deviceList[deviceIter].drive_info.deviceBlockSize,
+                                                      PATTERN_BUFFER, get_Device_BlockSize(&deviceList[deviceIter]),
                                                       HIDE_LBA_COUNTER);
                         }
                         else
@@ -3665,7 +3686,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Getting NVM Format Progress.\n");
                 }
-                result = show_Format_Unit_Progress(&deviceList[deviceIter]);
+                result = show_NVM_Format_Progress(&deviceList[deviceIter]);
             }
             else
             {

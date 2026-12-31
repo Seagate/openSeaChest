@@ -310,6 +310,11 @@ int main(int argc, char* argv[])
                             exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
                         }
                     }
+                    if (LOG_TRANSFER_LENGTH_BYTES > (UINT32_MAX / multiplier))
+                    {
+                        print_Error_In_Cmd_Line_Args(LOG_TRANSFER_LENGTH_LONG_OPT_STRING, optarg);
+                        exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
+                    }
                     LOG_TRANSFER_LENGTH_BYTES *= multiplier;
                 }
                 else
@@ -430,7 +435,7 @@ int main(int argc, char* argv[])
                     {
                         GET_NVME_LOG_IDENTIFIER = NVME_LOG_ERROR_ID;
                     }
-                    else if (strcasecmp("smart", optarg) == 0)
+                    else if (strcasecmp("smart", optarg) == 0)// on purpose because SMART is an acronym. may show up in either case.
                     {
                         GET_NVME_LOG_IDENTIFIER = NVME_LOG_SMART_ID;
                     }
@@ -519,7 +524,7 @@ int main(int argc, char* argv[])
                 }
                 else if (strcmp(optarg, "crypto") == 0)
                 {
-                    NVM_FORMAT_SECURE_ERASE = NVM_FMT_SE_NO_SECURE_ERASE_REQUESTED;
+                    NVM_FORMAT_SECURE_ERASE = NVM_FMT_SE_CRYPTO;
                 }
                 else
                 {
@@ -1073,7 +1078,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
         if (FORCE_NVME_FLAG)
         {
@@ -1081,7 +1086,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1089,6 +1094,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1096,45 +1102,47 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
 
-        if (deviceList[deviceIter].drive_info.drive_type != NVME_DRIVE)
+        if (get_Device_DriveType(&deviceList[deviceIter]) != NVME_DRIVE)
         {
             if (VERBOSITY_QUIET < toolVerbosity)
             {
-                printf("%s - Not an NVMe device, skipping\n", deviceList[deviceIter].os_info.name);
+                printf("%s - Not an NVMe device, skipping\n", get_Device_Handle_Name(&deviceList[deviceIter]));
             }
             ++skippedDevices;
             continue;
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1152,7 +1160,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1342,14 +1350,14 @@ int main(int argc, char* argv[])
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("\nListing supported logs is not supported for device %s.\n",
-                           deviceList[deviceIter].drive_info.serialNumber);
+                           return_Device_Serial_Number(&deviceList[deviceIter]));
                 }
                 exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
                 break;
             default:
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
-                    printf("\nFailed to list logs for device %s\n", deviceList[deviceIter].drive_info.serialNumber);
+                    printf("\nFailed to list logs for device %s\n", return_Device_Serial_Number(&deviceList[deviceIter]));
                 }
                 exitCode = UTIL_EXIT_OPERATION_FAILURE;
             }
@@ -2001,7 +2009,7 @@ int main(int argc, char* argv[])
                                     printf("Firmware download complete. Reboot or run the --%s command to finish "
                                            "installing the firmware.\n",
                                            ACTIVATE_DEFERRED_FW_LONG_OPT_STRING);
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -2015,26 +2023,26 @@ int main(int argc, char* argv[])
                                     if (NEW_FW_MATCH_FLAG)
                                     {
                                         if (strcmp(NEW_FW_STRING_FLAG,
-                                                   deviceList[deviceIter].drive_info.product_revision) == 0)
+                                                   return_Device_Product_Revision(&deviceList[deviceIter])) == 0)
                                         {
                                             print_str("Successfully validated firmware after download!\n");
                                             printf("New firmware version is %s\n",
-                                                   deviceList[deviceIter].drive_info.product_revision);
+                                                   return_Device_Product_Revision(&deviceList[deviceIter]));
                                         }
                                         else
                                         {
                                             printf("Unable to verify firmware after download!, expected %s, but found "
                                                    "%s\n",
                                                    NEW_FW_STRING_FLAG,
-                                                   deviceList[deviceIter].drive_info.product_revision);
+                                                   return_Device_Product_Revision(&deviceList[deviceIter]));
                                         }
                                     }
                                     else
                                     {
                                         printf("New firmware version is %s\n",
-                                               deviceList[deviceIter].drive_info.product_revision);
+                                               return_Device_Product_Revision(&deviceList[deviceIter]));
                                     }
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -2172,25 +2180,25 @@ int main(int argc, char* argv[])
                             fill_Drive_Info_Data(&deviceList[deviceIter]);
                             if (NEW_FW_MATCH_FLAG)
                             {
-                                if (strcmp(NEW_FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) == 0)
+                                if (strcmp(NEW_FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) == 0)
                                 {
                                     print_str("Successfully validated firmware after download!\n");
                                     printf("New firmware version is %s\n",
-                                           deviceList[deviceIter].drive_info.product_revision);
+                                           return_Device_Product_Revision(&deviceList[deviceIter]));
                                 }
                                 else
                                 {
                                     printf("Unable to verify firmware after download!, expected %s, but found %s\n",
-                                           NEW_FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision);
+                                           NEW_FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter]));
                                 }
                             }
                             else
                             {
                                 printf("New firmware version is %s\n",
-                                       deviceList[deviceIter].drive_info.product_revision);
+                                       return_Device_Product_Revision(&deviceList[deviceIter]));
                             }
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2372,7 +2380,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Getting NVM Format Progress.\n");
                 }
-                result = show_Format_Unit_Progress(&deviceList[deviceIter]);
+                result = show_NVM_Format_Progress(&deviceList[deviceIter]);
             }
             else
             {

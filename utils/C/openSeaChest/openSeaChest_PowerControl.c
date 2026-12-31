@@ -267,6 +267,11 @@ int main(int argc, char* argv[])
                     print_Error_In_Cmd_Line_Args(TRANSITION_POWER_STATE_LONG_OPT_STRING, optarg);
                     exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
                 }
+                if (TRANSITION_POWER_STATE_TO < 0 || TRANSITION_POWER_STATE_TO > M_STATIC_CAST(int32_t, UINT8_MAX))
+                {
+                    print_Error_In_Cmd_Line_Args(TRANSITION_POWER_STATE_LONG_OPT_STRING, optarg);
+                    exit(UTIL_EXIT_ERROR_IN_COMMAND_LINE);
+                }
             }
             // parse long options that have no short option and required arguments here
             else if (strcmp(longopts[optionIndex].name, TRANSITION_POWER_MODE_LONG_OPT_STRING) == 0)
@@ -1502,7 +1507,7 @@ int main(int argc, char* argv[])
         else
 #endif
         {
-            deviceList[deviceIter].deviceVerbosity = toolVerbosity;
+            set_tDevice_Verbosity(&deviceList[deviceIter], toolVerbosity);
         }
 
         if (ONLY_SEAGATE_FLAG)
@@ -1510,6 +1515,7 @@ int main(int argc, char* argv[])
             if (is_Seagate_Family(&deviceList[deviceIter]) == NON_SEAGATE)
             {
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1517,30 +1523,32 @@ int main(int argc, char* argv[])
         // check for model number match
         if (MODEL_MATCH_FLAG)
         {
-            if (strstr(deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG) == M_NULLPTR)
+            if (strstr(return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG) == M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.product_identification, MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Product_ID(&deviceList[deviceIter]), MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for fw match
         if (FW_MATCH_FLAG)
         {
-            if (strcmp(FW_STRING_FLAG, deviceList[deviceIter].drive_info.product_revision) != 0)
+            if (strcmp(FW_STRING_FLAG, return_Device_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name, deviceList[deviceIter].drive_info.product_revision,
+                           get_Device_Handle_Name(&deviceList[deviceIter]), return_Device_Product_Revision(&deviceList[deviceIter]),
                            FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1548,32 +1556,34 @@ int main(int argc, char* argv[])
         // check for child model number match
         if (CHILD_MODEL_MATCH_FLAG)
         {
-            if (safe_strlen(deviceList[deviceIter].drive_info.bridge_info.childDriveMN) == 0 ||
-                strstr(deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG) ==
+            if (safe_strlen(return_Device_Child_Product_ID(&deviceList[deviceIter])) == 0 ||
+                strstr(return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG) ==
                     M_NULLPTR)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive (%s) does not match the input child model number: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveMN, CHILD_MODEL_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_ID(&deviceList[deviceIter]), CHILD_MODEL_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
         // check for child fw match
         if (CHILD_FW_MATCH_FLAG)
         {
-            if (strcmp(CHILD_FW_STRING_FLAG, deviceList[deviceIter].drive_info.bridge_info.childDriveFW) != 0)
+            if (strcmp(CHILD_FW_STRING_FLAG, return_Device_Child_Product_Revision(&deviceList[deviceIter])) != 0)
             {
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("%s - This drive's firmware (%s) does not match the input child firmware revision: %s\n",
-                           deviceList[deviceIter].os_info.name,
-                           deviceList[deviceIter].drive_info.bridge_info.childDriveFW, CHILD_FW_STRING_FLAG);
+                           get_Device_Handle_Name(&deviceList[deviceIter]),
+                           return_Device_Child_Product_Revision(&deviceList[deviceIter]), CHILD_FW_STRING_FLAG);
                 }
                 ++skippedDevices;
+                close_Device(&deviceList[deviceIter]);
                 continue;
             }
         }
@@ -1584,7 +1594,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing SCSI Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = SCSI_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], SCSI_DRIVE);
         }
 
         if (FORCE_ATA_FLAG)
@@ -1593,7 +1603,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing ATA Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = ATA_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], ATA_DRIVE);
         }
 
         if (FORCE_NVME_FLAG)
@@ -1602,7 +1612,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tForcing NVME Drive\n");
             }
-            deviceList[deviceIter].drive_info.drive_type = NVME_DRIVE;
+            set_Device_DriveType(&deviceList[deviceIter], NVME_DRIVE);
         }
 
         if (FORCE_ATA_PIO_FLAG)
@@ -1611,12 +1621,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in PIO Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaSupported                  = false;
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode                       = ATA_DMA_MODE_NO_DMA;
-            deviceList[deviceIter].drive_info.ata_Options.downloadMicrocodeDMASupported = false;
-            deviceList[deviceIter].drive_info.ata_Options.readBufferDMASupported        = false;
-            deviceList[deviceIter].drive_info.ata_Options.readLogWriteLogDMASupported   = false;
-            deviceList[deviceIter].drive_info.ata_Options.writeBufferDMASupported       = false;
+            disable_tDevice_ATA_DMA(&deviceList[deviceIter]);
         }
 
         if (FORCE_ATA_DMA_FLAG)
@@ -1625,7 +1630,7 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in DMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_DMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_DMA);
         }
 
         if (FORCE_ATA_UDMA_FLAG)
@@ -1634,10 +1639,10 @@ int main(int argc, char* argv[])
             {
                 print_str("\tAttempting to force ATA Drive commands in UDMA Mode\n");
             }
-            deviceList[deviceIter].drive_info.ata_Options.dmaMode = ATA_DMA_MODE_UDMA;
+            set_tDevice_ATA_DMA_Mode(&deviceList[deviceIter], ATA_DMA_MODE_UDMA);
         }
 
-        if (deviceList[deviceIter].drive_info.interface_type == UNKNOWN_INTERFACE)
+        if (get_Device_InterfaceType(&deviceList[deviceIter]) == UNKNOWN_INTERFACE)
         {
             ++skippedDevices;
 #if defined(FEATURE_JSONOUTPUT_SUPPORT)
@@ -1655,7 +1660,7 @@ int main(int argc, char* argv[])
             const char* serialString = M_NULLPTR;
             const char* fwString     = M_NULLPTR;
             get_Device_Strings_For_Display(&deviceList[deviceIter], &modelString, &serialString, &fwString);
-            printf("\n%s - %s - %s - %s - %s\n", deviceList[deviceIter].os_info.name, modelString, serialString,
+            printf("\n%s - %s - %s - %s - %s\n", get_Device_Handle_Name(&deviceList[deviceIter]), modelString, serialString,
                    fwString, print_drive_type(&deviceList[deviceIter]));
         }
 
@@ -1722,13 +1727,13 @@ int main(int argc, char* argv[])
                 {
                     if (EPC_ENABLED_IDENTIFIER == ENABLE_EPC)
                     {
-                        printf("Successfully Enabled EPC Feature Set on %s.\n", deviceList[deviceIter].os_info.name);
+                        printf("Successfully Enabled EPC Feature Set on %s.\n", get_Device_Handle_Name(&deviceList[deviceIter]));
                     }
                     else
                     {
-                        printf("Successfully Disabled EPC Feature Set on %s.\n", deviceList[deviceIter].os_info.name);
+                        printf("Successfully Disabled EPC Feature Set on %s.\n", get_Device_Handle_Name(&deviceList[deviceIter]));
                     }
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -1738,13 +1743,13 @@ int main(int argc, char* argv[])
                 exitCode = UTIL_EXIT_OPERATION_NOT_SUPPORTED;
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
-                    printf("EPC Feature is not supported by this device %s.\n", deviceList[deviceIter].os_info.name);
+                    printf("EPC Feature is not supported by this device %s.\n", get_Device_Handle_Name(&deviceList[deviceIter]));
                 }
                 break;
             default:
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
-                    printf("Failed to send EPC command to %s.\n", deviceList[deviceIter].os_info.name);
+                    printf("Failed to send EPC command to %s.\n", get_Device_Handle_Name(&deviceList[deviceIter]));
                     print_str("EPC Feature set might not be supported.\n");
                     print_str("Or EPC Feature might already be in the desired state.\n");
                 }
@@ -1761,7 +1766,7 @@ int main(int argc, char* argv[])
                 {
                     print_str("Successfully sent command to spin down device. Please wait 15 seconds for it to finish "
                               "spinning down.\n");
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -1796,7 +1801,7 @@ int main(int argc, char* argv[])
                         print_str(
                             "\nPower Mode Transition Successful.\nPlease give device a few seconds to transition.\n");
                         print_str("\nHint:Use --checkPowerMode option to check the new Power Mode.\n\n");
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2128,7 +2133,7 @@ int main(int argc, char* argv[])
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     print_str("Successfully configured the requested EPC settings.\n");
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }
@@ -2154,7 +2159,7 @@ int main(int argc, char* argv[])
 
         if (LEGACY_IDLE_POWER_MODE_FLAG || LEGACY_STANDBY_POWER_MODE_FLAG)
         {
-            if (deviceList[deviceIter].drive_info.drive_type == SCSI_DRIVE && LEGACY_IDLE_POWER_MODE_FLAG &&
+            if (get_Device_DriveType(&deviceList[deviceIter]) == SCSI_DRIVE && LEGACY_IDLE_POWER_MODE_FLAG &&
                 LEGACY_STANDBY_POWER_MODE_FLAG)
             {
                 // SCSI drive can set both of these timers at the same time
@@ -2162,6 +2167,8 @@ int main(int argc, char* argv[])
                 uint8_t                restoreCount = UINT8_C(0);
                 M_INITIALIZE_STRUCTURE(&standbyTimer, sizeof(powerConditionSettings));
                 M_INITIALIZE_STRUCTURE(&idleTimer, sizeof(powerConditionSettings));
+                standbyTimer.powerConditionValid = true;
+                idleTimer.powerConditionValid = true;
                 switch (LEGACY_STANDBY_STATE)
                 {
                 case POWER_MODE_STATE_ENABLE:
@@ -2184,8 +2191,9 @@ int main(int argc, char* argv[])
                 }
                 if (LEGACY_STANDBY_TIMER_VALID)
                 {
-                    standbyTimer.enable                              = false;
+                    standbyTimer.enable                              = true;
                     standbyTimer.enableValid                         = true;
+                    standbyTimer.timerValid                          = true;
                     standbyTimer.timerInHundredMillisecondIncrements = LEGACY_STANDBY_POWER_MODE_TIMER;
                 }
                 switch (LEGACY_IDLE_STATE)
@@ -2210,8 +2218,9 @@ int main(int argc, char* argv[])
                 }
                 if (LEGACY_IDLE_TIMER_VALID)
                 {
-                    idleTimer.enable                              = false;
+                    idleTimer.enable                              = true;
                     idleTimer.enableValid                         = true;
+                    idleTimer.timerValid                          = true;
                     idleTimer.timerInHundredMillisecondIncrements = LEGACY_IDLE_POWER_MODE_TIMER;
                 }
 
@@ -2222,7 +2231,7 @@ int main(int argc, char* argv[])
                     if (VERBOSITY_QUIET < toolVerbosity)
                     {
                         print_str("Successfully configured the requested idle and standby settings.\n");
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -2248,10 +2257,10 @@ int main(int argc, char* argv[])
             {
 #define LEGACY_POWER_MODE_CHANGE_STR_LEN 24
                 // need to check if SCSI since ATA won't allow some of these.
-                // deviceList[deviceIter].drive_info.drive_type
+                // get_Device_DriveType(&deviceList[deviceIter])
                 if (LEGACY_IDLE_POWER_MODE_FLAG)
                 {
-                    if (deviceList[deviceIter].drive_info.drive_type == SCSI_DRIVE)
+                    if (get_Device_DriveType(&deviceList[deviceIter]) == SCSI_DRIVE)
                     {
                         if (LEGACY_IDLE_TIMER_VALID)
                         {
@@ -2345,7 +2354,7 @@ int main(int argc, char* argv[])
                                 if (VERBOSITY_QUIET < toolVerbosity)
                                 {
                                     printf("Successfully %s the requested idle settings.\n", modeChangeStrSuccess);
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -2390,7 +2399,7 @@ int main(int argc, char* argv[])
                             if (VERBOSITY_QUIET < toolVerbosity)
                             {
                                 print_str("Successfully configured the requested standby timer.\n");
-                                if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                 {
                                     print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                 }
@@ -2414,7 +2423,7 @@ int main(int argc, char* argv[])
                     }
                     else
                     {
-                        if (deviceList[deviceIter].drive_info.drive_type == SCSI_DRIVE)
+                        if (get_Device_DriveType(&deviceList[deviceIter]) == SCSI_DRIVE)
                         {
                             eReturnValues standbyRet = SUCCESS;
                             DECLARE_ZERO_INIT_ARRAY(char, modeChangeStrSuccess, LEGACY_POWER_MODE_CHANGE_STR_LEN);
@@ -2481,7 +2490,7 @@ int main(int argc, char* argv[])
                                 if (VERBOSITY_QUIET < toolVerbosity)
                                 {
                                     printf("Successfully %s the requested standby settings.\n", modeChangeStrSuccess);
-                                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                                     {
                                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                                     }
@@ -2681,12 +2690,15 @@ int main(int argc, char* argv[])
 
         if (SET_POWER_CONSUMPTION_FLAG)
         {
-            eReturnValues pcRet = SUCCESS;
+            eReturnValues pcRet          = SUCCESS;
+            double        selectedWatts  = 0.0;
+            bool          clampedToLimit = false;
             if (!SET_POWER_CONSUMPTION_DEFAULT_FLAG && !SET_POWER_CONSUMPTION_DISABLE_FLAG &&
                 SET_POWER_CONSUMPTION_ACTIVE_LEVEL_VALUE == PC_ACTIVE_LEVEL_IDENTIFIER)
             {
-                pcRet = map_Watt_Value_To_Power_Consumption_Identifier(
-                    &deviceList[deviceIter], SET_POWER_CONSUMPTION_WATTS_VALUE, &SET_POWER_CONSUMPTION_VALUE);
+                pcRet = map_Watt_Value_To_Power_Consumption_Identifier_2(
+                    &deviceList[deviceIter], SET_POWER_CONSUMPTION_WATTS_VALUE, &SET_POWER_CONSUMPTION_VALUE,
+                    &selectedWatts, &clampedToLimit);
             }
             if (pcRet == SUCCESS)
             {
@@ -2704,7 +2716,24 @@ int main(int argc, char* argv[])
                         else
                         {
                             print_str("Successfully set power consumption value for device!\n");
-                            if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                            if (clampedToLimit)
+                            {
+                                if (SET_POWER_CONSUMPTION_WATTS_VALUE > selectedWatts)
+                                {
+                                    printf(
+                                        "NOTE: The requested value exceeds the device's supported range. Setting "
+                                        "power consumption to the highest supported value of %.2f W.\n",
+                                        selectedWatts);
+                                }
+                                else
+                                {
+                                    printf(
+                                        "NOTE: The requested value is below the device's supported range. Setting "
+                                        "power consumption to the lowest supported value of %.2f W.\n",
+                                        selectedWatts);
+                                }
+                            }
+                            if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                             {
                                 print_str("NOTE: This command may have affected more than 1 logical unit\n");
                             }
@@ -2889,7 +2918,7 @@ int main(int argc, char* argv[])
                         {
                             print_str("Successfully disabled Seagate Power Balance!\n");
                         }
-                        if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                        if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                         {
                             print_str("NOTE: This command may have affected more than 1 logical unit\n");
                         }
@@ -3168,7 +3197,7 @@ int main(int argc, char* argv[])
                 if (VERBOSITY_QUIET < toolVerbosity)
                 {
                     printf("Successfully changed %s\n", partialSlumberString);
-                    if (deviceList[deviceIter].drive_info.numberOfLUs > 1)
+                    if (get_Device_Number_Of_LUs(&deviceList[deviceIter]) > 1)
                     {
                         print_str("NOTE: This command may have affected more than 1 logical unit\n");
                     }

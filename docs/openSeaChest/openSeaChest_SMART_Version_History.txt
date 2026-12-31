@@ -1,6 +1,65 @@
 ===============
 Version History - openSeaChest_SMART
 ===============
+v26.12.0  11-Dec-2026  Added new options to configure the Seagate HDD performance mode (SAS).
+                       Added new options to configure the SSD thermal throttle (SAS).
+                       Added new option for changing the EWASC (Enable Warning) and DEXCPT (Disable
+                       Exception Control) bits on the informational exceptions mode page (SAS devices).
+                       Added random seek and butterfly seek tests.
+                       Improved NVMe over USB support for Realtek bridges.
+                       Added sgv4 support (Linux only).
+                       SAS FARM time series support has been added and the FARM helium pressure trip
+                       detection compatibility issue has been fixed for newer drives that report in a
+                       new format.
+                       The USB VID/PID and adapter lookup has been reworked to use profiles instead of
+                       exact matching. As a result, a broader range of USB enclosures and adapters may
+                       now be supported, and overall behavior should improve.
+                       Fixed mode page 3F and 3F-FF handling for SAS devices (display, reset, etc.).
+                       Added workarounds for SAS depopulate/repopulate commands, and restructured those
+                       routines.
+                       The default transfer size is now determined across the library while taking
+                       known device, adapter, and OS limits into account. This improves throughput on
+                       many USB adapters.
+                       The USB idle power workaround keeps the link active during long-running
+                       operations such as sanitize or DST, significantly improving their completion
+                       success rate. USB auto suspend is now also disabled for the duration of the
+                       operation (Windows only).
+                       Numerous bug fixes were made across the underlying libraries,
+                       including command line parsing, bounds and overflow checks, memory
+                       leak fixes, and improved error handling and exit codes.
+                       Fixed NVMe drive info JSON output reporting the NGUID instead of the
+                       FGUID.
+                       Fixed a possible divide by zero, duplicated device list cleanup, LBA
+                       alignment handling, and IDE removable media detection in the
+                       transport layer.
+                       Added improved bounds checking when parsing SCSI sense data and mode
+                       sense/select data.
+                       Fixed the byte order of the WWN translation for SCSI devices using
+                       the software SAT layer (Windows and FreeBSD, and the NetBSD/OpenBSD
+                       native ATA passthrough interface).
+                       Reworked the Windows overlapped IO handling for improved reliability
+                       and performance.
+                       Fixed possible memory leaks in the secure file operations, Windows
+                       version detection, and physical element list operations.
+                       Fixed rounding in the Fahrenheit to Celsius temperature conversion.
+                       The future date and time calculation now produces more accurate
+                       results in edge cases; previous results were not significantly off.
+                       Fixed pattern copying when the pattern buffer size was not exactly a
+                       multiple of the block size, and a possible crash when reading a
+                       pattern from file with malformed command line input.
+                       Devices skipped by the device filter options (model, firmware,
+                       Seagate only, etc.) are now properly closed and counted.
+                       Fixed an incorrect element ID being reported in the SMART error
+                       log (comprehensive format).
+                       Added a separate FARM helium pressure value output for drives
+                       that report in the newer helium drive format.
+                       Fixed the long DST (extended) option reporting an incorrect error
+                       string.
+                       Fixed the error limit of the DST and Seagate clean operations
+                       becoming larger the more devices were in the list, so that each
+                       device gets an equivalent chance of passing the test.
+                       Fixed an unknown status result from the DST and Seagate clean
+                       operations to exit with a failure code.
 v26.03.2  13-May-2026  Fix for 32bit platforms for reading SCSI defect list. Previous fixes covered 64bit
                        systems, but did not fully resolve 32bit platform issues.
                        Added additional bounds checks for SAS firmware download capability detection,
